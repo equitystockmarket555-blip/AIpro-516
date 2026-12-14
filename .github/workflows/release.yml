@@ -171,11 +171,21 @@ jobs:
 
           public class MainActivity extends Activity {
 
-              // ===== BADE BUTTON KE NAAM (Home par) =====
+              // ===== BADE CARD KE NAAM (Home par, index.html jaisa) =====
               private static final String[] NAMES = {
                   "AIpro Stock_Paper_Trading@516",
                   "Indices & Commodity_Option_Chain@516",
-                  "Equity Stock Market\nSmart Market Scanner"
+                  "Equity Stock Market"
+              };
+              private static final String[] SUBTITLES = {
+                  "Paper trading",
+                  "Indices & commodity option chain",
+                  "Smart Market Scanner"
+              };
+              private static final String[] ICONS = {
+                  "\uD83D\uDCDD",
+                  "\uD83D\uDCCA",
+                  "\uD83D\uDD0D"
               };
 
               // ===== UPAR HEADER KE CHHOTE NAAM =====
@@ -194,7 +204,7 @@ jobs:
 
               private static final int[] COLORS = {0xFF1B7F4C, 0xFF1F5FA8, 0xFF0E7C86};
 
-              // ===== HOME KE THEME (naam, background ke rang, chip ka rang) =====
+              // ===== HOME KE THEME (naam, background ke rang, card ka rang) =====
               private static final String[] THEME_NAMES = {
                   "\uD83C\uDF3F Classic",
                   "\uD83D\uDC02 Bull Run",
@@ -212,6 +222,9 @@ jobs:
                   {0xFF5A4208, 0xFF120D02}
               };
               private static final int[] THEME_ACCENT = {0xFF3DDC84, 0xFF3DDC84, 0xFFFF5C5C, 0xFFF2C94C, 0xFF4DA3FF, 0xFFF2C94C};
+              private static final int[] CARD_BG = {0xE012301F, 0xD1082818, 0xD1300C0C, 0xC70A1218, 0xD10E1634, 0xD6281E06};
+              private static final int[] CARD_LINE = {0x29FFFFFF, 0x3878FFAA, 0x38FF7878, 0x38FFFFFF, 0x406E96FF, 0x47F2C94C};
+              private static final int[] MUTED_COL = {0xFFA9C2B4, 0xFFA9D8BD, 0xFFE0AAAA, 0xFFBCD0C6, 0xFF9FB0E0, 0xFFD6C28A};
 
               // ===== NAYE VERSION KI JAANCH =====
               private static final String HUB_URL = "https://equitystockmarket555-blip.github.io/AIpro-516/";
@@ -226,10 +239,14 @@ jobs:
               private int cur = -1;                                  // -1 = Home, 0..2 = website
               private boolean dark;
               private int bgColor, titleColor, discColor, mutedColor, lineColor, headerColor;
-              private View themeBg, shade;
+              private View themeBg, shade, discSep;
               private ImageView bgPic;
               private CandleView candles;
+              private TextView subView, secView;
               private final TextView[] themeChips = new TextView[6];
+              private final LinearLayout[] cardViews = new LinearLayout[3];
+              private final TextView[] cardSubs = new TextView[3];
+              private final TextView[] cardArrows = new TextView[3];
 
               private int dp(int v) {
                   return (int) (v * getResources().getDisplayMetrics().density);
@@ -323,7 +340,7 @@ jobs:
                   handleIntent(getIntent());
               }
 
-              // ---- Home: logo + 3 bade button + disclaimer ----
+              // ---- Home: logo + 3 glass website cards + disclaimer (index.html jaisa) ----
               private void buildHome() {
                   final int MATCH = ViewGroup.LayoutParams.MATCH_PARENT;
                   final int WRAP = ViewGroup.LayoutParams.WRAP_CONTENT;
@@ -344,12 +361,12 @@ jobs:
                   sv.setFillViewport(true);
                   LinearLayout col = new LinearLayout(this);
                   col.setOrientation(LinearLayout.VERTICAL);
-                  col.setGravity(Gravity.CENTER);
-                  col.setPadding(dp(24), dp(24), dp(24), dp(32));
+                  col.setGravity(Gravity.CENTER_HORIZONTAL);
+                  col.setPadding(dp(16), dp(20), dp(16), dp(28));
 
                   ImageView logo = new ImageView(this);
                   logo.setImageResource(R.mipmap.ic_launcher);
-                  col.addView(logo, new LinearLayout.LayoutParams(dp(120), dp(120)));
+                  col.addView(logo, new LinearLayout.LayoutParams(dp(100), dp(100)));
 
                   TextView title = new TextView(this);
                   title.setText("AIpro@516");
@@ -358,9 +375,18 @@ jobs:
                   title.setTypeface(Typeface.DEFAULT_BOLD);
                   title.setGravity(Gravity.CENTER);
                   LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(WRAP, WRAP);
-                  tp.topMargin = dp(10);
-                  tp.bottomMargin = dp(16);
+                  tp.topMargin = dp(8);
                   col.addView(title, tp);
+
+                  subView = new TextView(this);
+                  subView.setText("Saari websites ek hi jagah");
+                  subView.setTextColor(0xFFBCD0C6);
+                  subView.setTextSize(14);
+                  subView.setGravity(Gravity.CENTER);
+                  LinearLayout.LayoutParams spLp = new LinearLayout.LayoutParams(WRAP, WRAP);
+                  spLp.topMargin = dp(4);
+                  spLp.bottomMargin = dp(14);
+                  col.addView(subView, spLp);
 
                   HorizontalScrollView chipScroll = new HorizontalScrollView(this);
                   chipScroll.setHorizontalScrollBarEnabled(false);
@@ -371,9 +397,9 @@ jobs:
                       TextView chip = new TextView(this);
                       chip.setText(THEME_NAMES[k]);
                       chip.setTextColor(Color.WHITE);
-                      chip.setTextSize(13);
+                      chip.setTextSize(12.5f);
                       chip.setGravity(Gravity.CENTER);
-                      chip.setPadding(dp(14), dp(8), dp(14), dp(8));
+                      chip.setPadding(dp(13), dp(7), dp(13), dp(7));
                       chip.setOnClickListener(new View.OnClickListener() {
                           @Override
                           public void onClick(View v) {
@@ -387,48 +413,105 @@ jobs:
                   }
                   chipScroll.addView(chipRow, new ViewGroup.LayoutParams(WRAP, WRAP));
                   LinearLayout.LayoutParams csp = new LinearLayout.LayoutParams(MATCH, WRAP);
-                  csp.bottomMargin = dp(4);
+                  csp.bottomMargin = dp(18);
                   col.addView(chipScroll, csp);
+
+                  secView = new TextView(this);
+                  secView.setText("WEBSITES");
+                  secView.setTextColor(0xFFBCD0C6);
+                  secView.setTextSize(12);
+                  secView.setTypeface(Typeface.DEFAULT_BOLD);
+                  secView.setLetterSpacing(0.08f);
+                  secView.setGravity(Gravity.START);
+                  LinearLayout.LayoutParams secLp = new LinearLayout.LayoutParams(MATCH, WRAP);
+                  secLp.bottomMargin = dp(10);
+                  col.addView(secView, secLp);
 
                   for (int i = 0; i < NAMES.length; i++) {
                       final int idx = i;
-                      Button btn = new Button(this);
-                      String nm = NAMES[i];
-                      int nl = nm.indexOf('\n');
-                      if (nl > 0) {
-                          SpannableString sp = new SpannableString(nm);
-                          sp.setSpan(new RelativeSizeSpan(0.75f), nl + 1, nm.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                          btn.setText(sp);
-                      } else {
-                          btn.setText(nm);
-                      }
-                      btn.setAllCaps(false);
-                      btn.setTextColor(Color.WHITE);
-                      btn.setTextSize(16);
-                      btn.setTypeface(Typeface.DEFAULT_BOLD);
-                      GradientDrawable g = new GradientDrawable();
-                      g.setColor(COLORS[i]);
-                      g.setCornerRadius(dp(16));
-                      btn.setBackground(g);
-                      btn.setOnClickListener(new View.OnClickListener() {
+                      LinearLayout card = new LinearLayout(this);
+                      card.setOrientation(LinearLayout.HORIZONTAL);
+                      card.setGravity(Gravity.CENTER_VERTICAL);
+                      card.setPadding(dp(10), dp(12), dp(14), dp(12));
+                      card.setClickable(true);
+                      card.setFocusable(true);
+                      card.setOnClickListener(new View.OnClickListener() {
                           @Override
                           public void onClick(View v) {
                               select(idx);
                           }
                       });
-                      LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(MATCH, dp(64));
-                      lp.topMargin = dp(12);
-                      col.addView(btn, lp);
+
+                      View stripe = new View(this);
+                      GradientDrawable stripeBg = new GradientDrawable();
+                      stripeBg.setColor(COLORS[i]);
+                      stripeBg.setCornerRadius(dp(3));
+                      stripe.setBackground(stripeBg);
+                      LinearLayout.LayoutParams stLp = new LinearLayout.LayoutParams(dp(5), dp(40));
+                      stLp.rightMargin = dp(10);
+                      card.addView(stripe, stLp);
+
+                      TextView ico = new TextView(this);
+                      ico.setText(ICONS[i]);
+                      ico.setTextSize(19);
+                      ico.setGravity(Gravity.CENTER);
+                      GradientDrawable icoBg = new GradientDrawable();
+                      icoBg.setColor(COLORS[i]);
+                      icoBg.setCornerRadius(dp(11));
+                      ico.setBackground(icoBg);
+                      card.addView(ico, new LinearLayout.LayoutParams(dp(40), dp(40)));
+
+                      LinearLayout tcol = new LinearLayout(this);
+                      tcol.setOrientation(LinearLayout.VERTICAL);
+                      TextView nm = new TextView(this);
+                      nm.setText(NAMES[i]);
+                      nm.setTextColor(Color.WHITE);
+                      nm.setTextSize(13.5f);
+                      nm.setTypeface(Typeface.DEFAULT_BOLD);
+                      tcol.addView(nm, new LinearLayout.LayoutParams(MATCH, WRAP));
+
+                      TextView sb = new TextView(this);
+                      sb.setText(SUBTITLES[i]);
+                      sb.setTextColor(0xFFBCD0C6);
+                      sb.setTextSize(12);
+                      LinearLayout.LayoutParams sbLp = new LinearLayout.LayoutParams(MATCH, WRAP);
+                      sbLp.topMargin = dp(2);
+                      tcol.addView(sb, sbLp);
+                      cardSubs[i] = sb;
+
+                      LinearLayout.LayoutParams tcLp = new LinearLayout.LayoutParams(0, WRAP, 1f);
+                      tcLp.leftMargin = dp(12);
+                      tcLp.rightMargin = dp(8);
+                      card.addView(tcol, tcLp);
+
+                      TextView go = new TextView(this);
+                      go.setText("\u203A");
+                      go.setTextColor(0xFFBCD0C6);
+                      go.setTextSize(24);
+                      go.setGravity(Gravity.CENTER);
+                      card.addView(go, new LinearLayout.LayoutParams(WRAP, WRAP));
+                      cardArrows[i] = go;
+
+                      LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(MATCH, WRAP);
+                      if (i > 0) lp.topMargin = dp(10);
+                      col.addView(card, lp);
+                      cardViews[i] = card;
                   }
+
+                  discSep = new View(this);
+                  discSep.setBackgroundColor(0x38FFFFFF);
+                  LinearLayout.LayoutParams sepLp = new LinearLayout.LayoutParams(MATCH, dp(1));
+                  sepLp.topMargin = dp(24);
+                  col.addView(discSep, sepLp);
 
                   TextView disc = new TextView(this);
                   disc.setText("\u26A0\uFE0F DISCLAIMER: Self-developed technical tool. Not SEBI registered. Signals are educational scores only. Trade at your own risk.");
                   disc.setTextColor(0xFFF2C94C);
-                  disc.setTextSize(12);
+                  disc.setTextSize(11.5f);
                   disc.setTypeface(Typeface.DEFAULT_BOLD);
                   disc.setGravity(Gravity.CENTER);
                   LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(MATCH, WRAP);
-                  dlp.topMargin = dp(24);
+                  dlp.topMargin = dp(12);
                   col.addView(disc, dlp);
 
                   sv.addView(col, new ViewGroup.LayoutParams(MATCH, WRAP));
@@ -449,6 +532,20 @@ jobs:
                   shade.setVisibility(photo ? View.VISIBLE : View.GONE);
                   candles.setVisibility(photo ? View.GONE : View.VISIBLE);
                   candles.setTheme(i);
+                  if (subView != null) subView.setTextColor(MUTED_COL[i]);
+                  if (secView != null) secView.setTextColor(MUTED_COL[i]);
+                  if (discSep != null) discSep.setBackgroundColor(CARD_LINE[i]);
+                  for (int k = 0; k < cardViews.length; k++) {
+                      if (cardViews[k] != null) {
+                          GradientDrawable cbg = new GradientDrawable();
+                          cbg.setCornerRadius(dp(14));
+                          cbg.setColor(CARD_BG[i]);
+                          cbg.setStroke(dp(1), CARD_LINE[i]);
+                          cardViews[k].setBackground(cbg);
+                      }
+                      if (cardSubs[k] != null) cardSubs[k].setTextColor(MUTED_COL[i]);
+                      if (cardArrows[k] != null) cardArrows[k].setTextColor(MUTED_COL[i]);
+                  }
                   for (int k = 0; k < themeChips.length; k++) {
                       GradientDrawable cg = new GradientDrawable();
                       cg.setCornerRadius(dp(18));
