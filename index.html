@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>AIPro@516</title>
-<link rel="icon" href="icon.png">
-<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#edf2f8">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -404,33 +404,91 @@ a,button{-webkit-tap-highlight-color:transparent}
   var bWinApp = document.getElementById('a-win-app');
   var sacPwa = document.getElementById('sac-pwa-btn');
   var sacUrl = document.getElementById('sac-url-btn');
-  window.addEventListener('beforeinstallprompt', function (e) {
-    e.preventDefault();
-    dp = e;
+  function markInstallReady() {
     if (bWinApp) {
       var sm = bWinApp.querySelector('small');
       if (sm) sm.textContent = '1-Click App Install Ready (tap karo)';
     }
     if (sacPwa) sacPwa.textContent = '\u26A1 1-Click App Install Karein (Ready)';
+  }
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    dp = e;
+    markInstallReady();
+  });
+  window.addEventListener('appinstalled', function () {
+    dp = null;
+    var insEl = document.getElementById('inst');
+    if (insEl) insEl.style.display = 'none';
   });
   var steps = document.getElementById('sc-steps');
-  function showSteps() {
-    var h;
-    if (/iphone|ipad|ipod/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1)) {
-      h = '<b>iPhone / iPad (Safari):</b><ol><li>Neeche <b>Share</b> button dabao</li><li><b>Add to Home Screen</b> chuno</li><li><b>Add</b> dabao</li></ol>';
-    } else if (/android/i.test(ua)) {
-      h = '<b>Android (Chrome):</b><ol><li>Upar teen dot <b>&#8942;</b> dabao</li><li><b>Install app</b> ya <b>Add to Home screen</b> chuno</li><li><b>Install</b> dabao, home screen par icon aa jaayega</li></ol>';
-    } else if (/windows/i.test(ua)) {
-      h = '<b>Windows 11 (Smart App Control Safe — Bina .exe):</b><ol><li><b>Microsoft Edge:</b> upar daayein <b>&middot;&middot;&middot;</b> &rarr; <b>Apps</b> &rarr; <b>Install this site as an app</b> dabao</li><li><b>Google Chrome:</b> address bar ke daayein <b>Install</b> icon dabao, ya <b>&#8942;</b> &rarr; <b>Cast, save and share</b> &rarr; <b>Install page as app</b></li><li><b>Install</b> dabao — Desktop aur Start Menu me asli app ban jaayega, Smart App Control kabhi nahi rokega!</li></ol>';
-    } else {
-      h = '<b>Mac:</b><ol><li><b>Chrome / Edge:</b> address bar me <b>Install</b> icon dabao</li><li><b>Safari:</b> <b>File</b> &rarr; <b>Add to Dock</b></li></ol>';
+  function copyHubLink(btn) {
+    var url = location.href.split('#')[0];
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(function () {
+        if (btn) btn.textContent = '\u2713 Link Copied!';
+      }).catch(function () { if (btn) btn.textContent = url; });
+    } else if (btn) {
+      btn.textContent = url;
     }
-    steps.innerHTML = h;
+  }
+  function browserGuideHtml(missing) {
+    var isEdge = /edg\//i.test(ua);
+    var isChrome = /chrome|crios/i.test(ua) && !isEdge && !/opr\//i.test(ua);
+    var warn = '';
+    if (missing && missing.length) {
+      warn = '<div style="margin-bottom:8px;padding:8px 10px;border-radius:10px;background:#fef3c7;border:1px solid #d97706;color:#78350f;font-size:12.5px"><b>&#9888;&#65039; GitHub par ye PWA file missing hai:</b> <code>' + missing.join(', ') + '</code><br>Is wajah se 1-click Install popup nahi aa raha. Ye files GitHub repo ke root folder me upload karke page refresh karein.</div>';
+    }
+    if (/iphone|ipad|ipod/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1)) {
+      return warn + '<b>iPhone / iPad (Safari):</b><ol><li>Neeche <b>Share</b> button dabao</li><li><b>Add to Home Screen</b> chuno</li><li><b>Add</b> dabao</li></ol>';
+    }
+    if (/android/i.test(ua)) {
+      return warn + '<b>Android (Chrome):</b><ol><li>Upar teen dot <b>&#8942;</b> dabao</li><li><b>Install app</b> ya <b>Add to Home screen</b> chuno</li><li><b>Install</b> dabao, home screen par icon aa jaayega</li></ol>';
+    }
+    if (/windows/i.test(ua)) {
+      var tip = isEdge
+        ? '<b>Microsoft Edge me seedha install karo:</b><ol><li>Address bar ke daayein side <b>App Install (&#128187; / +)</b> icon dabao</li><li>Ya upar <b>&middot;&middot;&middot;</b> &rarr; <b>Apps</b> &rarr; <b>Install this site as an app</b> dabao</li><li><b>Install</b> dabao — bina .exe ke asli Desktop &amp; Start Menu app ban jaayega!</li></ol>'
+        : isChrome
+          ? '<b>Google Chrome me seedha install karo:</b><ol><li>Address bar ke daayein side <b>Install (&#128187; / &#8853;)</b> icon dabao</li><li>Ya upar <b>&#8942;</b> &rarr; <b>Cast, save and share</b> &rarr; <b>Install page as app</b> dabao</li><li><b>Install</b> dabao — bina .exe ke asli Desktop &amp; Start Menu app ban jaayega!</li></ol>'
+          : '<b>Windows 11 me install karne ke liye ye link Google Chrome ya Microsoft Edge me kholo:</b><ol><li>Neeche <b>Copy Page Link</b> dabakar Chrome/Edge me paste karo</li><li>Address bar me <b>Install</b> icon dabao (ya Menu &rarr; <b>Install as app</b>)</li></ol>';
+      return warn + tip + '<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button type="button" id="copy-hub-btn" style="font:inherit;font-size:12px;font-weight:700;padding:6px 12px;border-radius:8px;border:1px solid #94a3b8;background:#fff;color:#0f2433;cursor:pointer">&#128203; Copy Page Link</button><a href="https://github.com/equitystockmarket555-blip/AIpro-516/releases/latest/download/AIpro516-Setup.exe" style="font-size:12px;font-weight:700;padding:6px 12px;border-radius:8px;border:1px solid #b4c1d1;background:#edf2f8;color:#0f2433;text-decoration:none">&#129695; Setup .exe download</a></div>';
+    }
+    return warn + '<b>Mac:</b><ol><li><b>Chrome / Edge:</b> address bar me <b>Install</b> icon dabao</li><li><b>Safari:</b> <b>File</b> &rarr; <b>Add to Dock</b></li></ol>';
+  }
+  function renderSteps(html) {
+    steps.innerHTML = html;
     steps.style.display = 'block';
+    var cb = document.getElementById('copy-hub-btn');
+    if (cb) cb.onclick = function () { copyHubLink(cb); };
     steps.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
+  function showSteps() {
+    renderSteps(browserGuideHtml(null));
+    if (!inFrame && !isApp && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+      var required = ['manifest.json', 'sw.js', 'icon-192.png', 'icon-512.png'];
+      Promise.all(required.map(function (f) {
+        return fetch(f + '?chk=' + Date.now(), { method: 'HEAD', cache: 'no-store' })
+          .then(function (r) { return r.ok ? null : f; })
+          .catch(function () { return null; });
+      })).then(function (res) {
+        var missing = res.filter(Boolean);
+        if (missing.length) renderSteps(browserGuideHtml(missing));
+      });
+    }
+  }
   function triggerPwaInstall() {
-    if (dp) { dp.prompt(); dp.userChoice.then(function () { dp = null; }); }
+    if (dp) {
+      dp.prompt();
+      dp.userChoice.then(function (choice) {
+        dp = null;
+        if (choice && choice.outcome === 'accepted') {
+          renderSteps('<b>&#9989; AIPro@516 install ho raha hai!</b> Thodi der me Desktop aur Start Menu me app icon dikh jaayega.');
+        } else {
+          showSteps();
+        }
+      });
+      return;
+    }
     showSteps();
   }
   function save(name, text, type) {
@@ -448,25 +506,20 @@ a,button{-webkit-tap-highlight-color:transparent}
   var bMac = document.getElementById('sc-webloc');
   var bIos = document.getElementById('a-ios');
   if (bIos) bIos.onclick = function () {
-    steps.innerHTML = '<b>iPhone / iPad (Safari):</b><ol><li>Is page ko <b>Safari</b> browser me kholo (Chrome me nahi)</li><li>Neeche <b>Share</b> button (&#11014;&#65039;) dabao</li><li>Neeche scroll karke <b>Add to Home Screen</b> chuno</li><li>Upar <b>Add</b> dabao — full-screen app icon aa jaayega</li></ol>';
-    steps.style.display = 'block';
-    steps.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    renderSteps('<b>iPhone / iPad (Safari):</b><ol><li>Is page ko <b>Safari</b> browser me kholo (Chrome me nahi)</li><li>Neeche <b>Share</b> button (&#11014;&#65039;) dabao</li><li>Neeche scroll karke <b>Add to Home Screen</b> chuno</li><li>Upar <b>Add</b> dabao — full-screen app icon aa jaayega</li></ol>');
   };
   if (bWinApp) bWinApp.onclick = triggerPwaInstall;
   if (sacPwa) sacPwa.onclick = triggerPwaInstall;
   if (bMain) bMain.onclick = triggerPwaInstall;
   function downloadWinUrl() {
     save('AIpro516.url', '[InternetShortcut]\r\nURL=' + HUB + '\r\n', 'application/octet-stream');
-    steps.innerHTML = '<b>AIpro516.url</b> download ho gayi. Isse <b>Desktop</b> par rakho aur double-click karo (Smart App Control ise block nahi karta).';
-    steps.style.display = 'block';
-    steps.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    renderSteps('<b>AIpro516.url</b> download ho gayi. Isse <b>Desktop</b> par rakho aur double-click karo (Smart App Control ise block nahi karta).');
   }
   if (bUrl) bUrl.onclick = downloadWinUrl;
   if (sacUrl) sacUrl.onclick = downloadWinUrl;
   if (bMac) bMac.onclick = function () {
     save('AIpro516.webloc', '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0"><dict><key>URL</key><string>' + HUB + '</string></dict></plist>\n', 'application/octet-stream');
-    steps.innerHTML = 'File download ho gayi. Use <b>Desktop</b> par rakho, double click karoge to AIPro@516 khulega.';
-    steps.style.display = 'block';
+    renderSteps('File download ho gayi. Use <b>Desktop</b> par rakho, double click karoge to AIPro@516 khulega.');
   };
   // already app ki tarah khula hai to install wala hissa chhupa do
   if (standalone && !isApp) { var ins = document.getElementById('inst'); if (ins) ins.style.display = 'none'; }
