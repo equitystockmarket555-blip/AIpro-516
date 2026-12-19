@@ -878,7 +878,7 @@ jobs:
         include:
           - os: windows-latest
             name: Windows
-            args: --win nsis portable
+            args: --win nsis
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -918,9 +918,8 @@ jobs:
               "appId": "com.aipro.desktop",
               "files": ["main.js", "preload.js", "toolbar.html", "index.html", "logo.png", "package.json"],
               "directories": { "output": "dist", "buildResources": "build" },
-              "win": { "target": [{ "target": "nsis", "arch": ["x64"] }, { "target": "portable", "arch": ["x64"] }], "icon": "build/icon.png" },
+              "win": { "target": [{ "target": "nsis", "arch": ["x64"] }], "icon": "build/icon.png" },
               "nsis": { "oneClick": true, "perMachine": false, "shortcutName": "AIPro@516", "artifactName": "AIpro516-Setup.${ext}" },
-              "portable": { "artifactName": "AIpro516-Portable.${ext}" },
               "mac": { "target": [{ "target": "dmg", "arch": ["universal"] }], "icon": "build/icon.png", "category": "public.app-category.finance", "extendInfo": { "CFBundleDisplayName": "AIPro@516" } },
               "dmg": { "artifactName": "AIpro516.${ext}" }
             }
@@ -1239,9 +1238,6 @@ jobs:
       - name: Installer banao
         working-directory: desk
         shell: bash
-        env:
-          CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
-          CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
         run: |
           npm install
           npx electron-builder ${{ matrix.args }} --publish never
@@ -1275,4 +1271,4 @@ jobs:
           gh release delete latest --yes --cleanup-tag --repo "$GITHUB_REPOSITORY" || true
           gh release create latest dl/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
             --title "AIpro516 - Android and Windows apps" \
-            --notes "Android: AIpro516.apk | Windows: AIpro516-Setup.exe & AIpro516-Portable.exe (Agar Windows 11 Smart App Control .exe roke to Hub page Edge/Chrome me kholkar 'Install as App' karein)"
+            --notes "Android: AIpro516.apk | Windows: AIpro516-Setup.exe"
