@@ -12,37 +12,157 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="AIPro@516">
+<script>
+(function(){try{
+  var dark=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches;
+  var eff=dark?'dark':'light';
+  document.documentElement.setAttribute('data-theme',eff);
+  var m=document.querySelector('meta[name="theme-color"]');
+  if(m)m.setAttribute('content',dark?'#0a1019':'#edf2f8');
+}catch(e){}})();
+</script>
 <style>
 :root{
   --bg:#edf2f8;
+  --g1:#dce6f2;
+  --g2:#edf2f8;
   --ivory-top:#ffffff;
   --ivory-mid:#f4f7fc;
   --ivory-bot:#e3eaf3;
   --ivory-edge:#b4c1d1;
   --ivory-shadow:#8f9fb4;
+  --card-border:#d5dfec;
+  --card-border-top:#ffffff;
+  --card-hover-border:#9fb2c9;
+  --card-inset:rgba(255,255,255,1);
+  --card-shadow-color:rgba(24,42,64,.15);
+  --press-bg-top:#dbe4ef;
+  --press-bg-bot:#ecf1f8;
+  --press-border:#7d95b0;
+  --press-ring:rgba(125,149,176,.5);
+  --press-inset:rgba(30,52,78,.22);
   --ink:#0f2433;
+  --title:#0f172a;
   --ink-muted:#3a5266;
+  --sec-ink:#173245;
+  --sec-sub:#4a6175;
+  --sec-shadow:rgba(255,255,255,.92);
+  --note-ink:#30495d;
+  --link:#0b2c1d;
   --bronze:#7d5400;
+  --disc-ink:#785200;
+  --disc-bg:rgba(255,255,255,.84);
+  --disc-border:#cdd8e6;
+  --disc-edge:#b4c1d1;
+  --sub-top:#ffffff;
+  --sub-bot:#e9eff7;
+  --sub-border:#cbd6e4;
+  --sub-edge:#aebccf;
+  --sub-inset:#ffffff;
+  --chip-bg:rgba(255,255,255,.82);
+  --chip-ink:#1f384c;
+  --chip-border:#c9d5e4;
+  --chip-edge:#a5b5c9;
+  --chip-active-bg:linear-gradient(180deg,#1a4b36 0%,#0b2419 100%);
+  --chip-active-ink:#ffe082;
+  --chip-active-border:#c9921a;
+  --chip-active-edge:#04100b;
+  --steps-bg:#ffffff;
+  --steps-border:#cfd9e6;
+  --steps-edge:#b4c1d1;
+  --steps-b:#7d5400;
+  --upd-top:#ffffff;
+  --upd-bot:#edf2f8;
+  --upd-sec-top:#ffffff;
+  --upd-sec-bot:#e3eaf3;
+  --upd-sec-border:#c5d1e0;
+  --upd-sec-edge:#99aac0;
   --gold:#c9921a;
   --gold-dark:#8d6106;
   --hl:#e6b020;
+  --photo-op:1;
+  --photo-filter:saturate(.38) brightness(1.03);
+  --ov-bg:linear-gradient(to bottom,rgba(237,242,248,.66) 0%,rgba(237,242,248,.38) 52%,rgba(237,242,248,.58) 100%);
+  --candle-op:0;
+  --scheme:light;
+}
+[data-theme="dark"]{
+  --bg:#0a1019;
+  --g1:#16243a;
+  --g2:#0a1019;
+  --ivory-top:rgba(28,39,58,.9);
+  --ivory-mid:rgba(20,29,44,.9);
+  --ivory-bot:rgba(13,20,31,.92);
+  --ivory-edge:rgba(8,12,20,.95);
+  --ivory-shadow:rgba(4,7,12,.72);
+  --card-border:rgba(148,176,214,.22);
+  --card-border-top:rgba(200,220,250,.28);
+  --card-hover-border:rgba(230,176,32,.55);
+  --card-inset:rgba(255,255,255,.08);
+  --card-shadow-color:rgba(0,0,0,.44);
+  --press-bg-top:rgba(10,16,26,.95);
+  --press-bg-bot:rgba(20,30,46,.95);
+  --press-border:rgba(230,176,32,.55);
+  --press-ring:rgba(230,176,32,.25);
+  --press-inset:rgba(0,0,0,.55);
+  --ink:#f1f5f9;
+  --title:#f8fafc;
+  --ink-muted:#a9bacf;
+  --sec-ink:#dbe7f6;
+  --sec-sub:#8da4bf;
+  --sec-shadow:rgba(0,0,0,.6);
+  --note-ink:#a9bacf;
+  --link:#f5ca56;
+  --bronze:#f2c94c;
+  --disc-ink:#f2c94c;
+  --disc-bg:rgba(18,26,40,.82);
+  --disc-border:rgba(148,176,214,.22);
+  --disc-edge:rgba(6,10,16,.9);
+  --sub-top:rgba(30,42,62,.86);
+  --sub-bot:rgba(16,24,38,.9);
+  --sub-border:rgba(148,176,214,.26);
+  --sub-edge:rgba(6,10,16,.88);
+  --sub-inset:rgba(255,255,255,.09);
+  --chip-bg:rgba(22,32,48,.78);
+  --chip-ink:#cbd9ec;
+  --chip-border:rgba(148,176,214,.24);
+  --chip-edge:rgba(6,10,16,.86);
+  --chip-active-bg:linear-gradient(180deg,#ffea99 0%,#d9a11b 100%);
+  --chip-active-ink:#1a1200;
+  --chip-active-border:#fff3c4;
+  --chip-active-edge:#7d5603;
+  --steps-bg:rgba(16,24,38,.94);
+  --steps-border:rgba(148,176,214,.26);
+  --steps-edge:rgba(6,10,16,.9);
+  --steps-b:#f2c94c;
+  --upd-top:#1c283b;
+  --upd-bot:#0f1623;
+  --upd-sec-top:#243248;
+  --upd-sec-bot:#151f2f;
+  --upd-sec-border:rgba(148,176,214,.28);
+  --upd-sec-edge:#070c14;
+  --hl:#f2c94c;
+  --photo-op:.42;
+  --photo-filter:saturate(.6) brightness(.52) contrast(1.08);
+  --ov-bg:linear-gradient(to bottom,rgba(10,16,25,.64) 0%,rgba(10,16,25,.76) 52%,rgba(10,16,25,.9) 100%);
+  --candle-op:0;
+  --scheme:dark;
 }
 *{box-sizing:border-box}
-html{background:var(--bg);-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html{background:var(--bg);color-scheme:var(--scheme);-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{display:flex;min-height:100vh;min-height:100dvh;margin:0;color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;line-height:1.4;
   padding:calc(env(safe-area-inset-top,0px) + 28px) 18px calc(env(safe-area-inset-bottom,0px) + 28px)}
-/* ===== MATCHING #EDF2F8 PEARL-ICE SHARE-MARKET BACKGROUND ===== */
-.bg{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:#edf2f8}
+/* ===== AUTO LIGHT/DARK SHARE-MARKET BACKGROUND ===== */
+.bg{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:var(--bg)}
 .bg-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 62%;
-  filter:saturate(.38) brightness(1.03)}
-.bg::after{content:"";position:absolute;inset:0;
-  background:linear-gradient(to bottom,rgba(237,242,248,.66) 0%,rgba(237,242,248,.38) 52%,rgba(237,242,248,.58) 100%)}
+  opacity:var(--photo-op);filter:var(--photo-filter);transition:opacity .25s ease,filter .25s ease}
+.bg::after{content:"";position:absolute;inset:0;background:var(--ov-bg)}
 .page{width:100%;max-width:860px;margin:auto}
 .head{text-align:center;margin-bottom:26px;position:relative}
-/* ===== DEEP SOLID ANTIQUE-GOLD MEDALLION LOGO (HIGH CONTRAST ON IVORY) ===== */
+/* ===== DEEP SOLID ANTIQUE-GOLD MEDALLION LOGO ===== */
 .logo-emboss{position:relative;width:134px;height:134px;margin:0 auto 14px;padding:7px;border-radius:50%;
   background:linear-gradient(145deg,#d6a332 0%,#9e6c0e 28%,#523202 58%,#b88418 84%,#351f00 100%);
-  box-shadow:0 16px 32px rgba(24,20,10,.3),0 5px 10px rgba(24,20,10,.22),inset 0 1.5px 2px rgba(255,232,162,.62),inset 0 -3px 6px rgba(28,16,0,.78);
+  box-shadow:0 16px 32px rgba(24,20,10,.32),0 5px 10px rgba(24,20,10,.24),inset 0 1.5px 2px rgba(255,232,162,.62),inset 0 -3px 6px rgba(28,16,0,.78);
   transition:transform .12s ease,box-shadow .12s ease}
 .logo-emboss::before{content:"";position:absolute;inset:4px;border-radius:50%;pointer-events:none;
   border:1.5px solid rgba(255,222,130,.55);
@@ -52,37 +172,37 @@ body{display:flex;min-height:100vh;min-height:100dvh;margin:0;color:var(--ink);f
   filter:contrast(1.18) saturate(1.24) brightness(.92);
   box-shadow:inset 0 0 8px rgba(0,0,0,.55),0 2px 5px rgba(0,0,0,.45)}
 /* ===== CLEAN MODERN WORDMARK (AIEdge Pro STYLE) ===== */
-h1{margin:0;padding:0;font-size:27px;font-weight:800;letter-spacing:-0.4px;line-height:1.2;color:#0f172a;text-align:center}
+h1{margin:0;padding:0;font-size:27px;font-weight:800;letter-spacing:-0.4px;line-height:1.2;color:var(--title);text-align:center}
 .sub-wrap{margin-top:9px;display:flex;justify-content:center}
 .sub{margin:0;display:inline-flex;align-items:center;gap:6px;padding:6px 17px;border-radius:999px;
   color:var(--ink-muted);font-size:12.5px;font-weight:800;letter-spacing:.3px;
-  background:linear-gradient(180deg,#ffffff 0%,#e9eff7 100%);
-  border:1px solid #cbd6e4;border-bottom:3px solid #aebccf;
-  box-shadow:0 5px 12px rgba(24,42,64,.12),inset 0 1px 0 #fff}
+  background:linear-gradient(180deg,var(--sub-top) 0%,var(--sub-bot) 100%);
+  border:1px solid var(--sub-border);border-bottom:3px solid var(--sub-edge);
+  box-shadow:0 5px 12px var(--card-shadow-color),inset 0 1px 0 var(--sub-inset)}
 /* ===== SECTION LABEL ===== */
-.sec{margin:28px 0 13px;font-size:12.5px;font-weight:900;letter-spacing:1.4px;text-transform:uppercase;color:#173245;
-  text-shadow:0 1px 0 rgba(255,255,255,.92);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.sec span{text-transform:none;letter-spacing:0;font-weight:600;color:#4a6175}
-/* ===== TACTILE 3D EMBOSSED PEARL-ICE CARDS (SNAPPY REAL PRESS-DOWN) ===== */
+.sec{margin:28px 0 13px;font-size:12.5px;font-weight:900;letter-spacing:1.4px;text-transform:uppercase;color:var(--sec-ink);
+  text-shadow:0 1px 0 var(--sec-shadow);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sec span{text-transform:none;letter-spacing:0;font-weight:600;color:var(--sec-sub)}
+/* ===== TACTILE 3D EMBOSSED CARDS (SNAPPY REAL PRESS-DOWN) ===== */
 .grid{display:grid;grid-template-columns:1fr;gap:18px}
 .site{position:relative;display:flex;align-items:center;gap:14px;padding:17px 16px 17px 19px;border-radius:18px;
   background:linear-gradient(180deg,var(--ivory-top) 0%,var(--ivory-mid) 62%,var(--ivory-bot) 100%);
-  border:1.5px solid #d5dfec;border-top-color:#ffffff;border-bottom:6px solid var(--ivory-edge);
+  border:1.5px solid var(--card-border);border-top-color:var(--card-border-top);border-bottom:6px solid var(--ivory-edge);
   color:var(--ink);text-decoration:none;overflow:hidden;cursor:pointer;
   -webkit-user-select:none;user-select:none;touch-action:manipulation;
-  box-shadow:0 12px 24px rgba(24,42,64,.15),0 4px 0 var(--ivory-shadow),inset 0 2px 0 #ffffff;
+  box-shadow:0 12px 24px var(--card-shadow-color),0 4px 0 var(--ivory-shadow),inset 0 2px 0 var(--card-inset);
   transition:transform .14s cubic-bezier(.22,1,.36,1),box-shadow .14s ease,border-bottom-width .1s ease,background .1s ease}
 .site::before{content:"";position:absolute;left:0;top:0;bottom:0;width:7px;
   background:linear-gradient(180deg,#e7c059 0%,var(--ac) 30%,var(--ac) 100%)}
-.site:hover{transform:translateY(-2px);border-color:#9fb2c9;border-bottom-color:var(--ivory-edge);
-  box-shadow:0 16px 30px rgba(24,42,64,.19),0 6px 0 var(--ivory-shadow),inset 0 2px 0 #fff}
+.site:hover{transform:translateY(-2px);border-color:var(--card-hover-border);border-bottom-color:var(--ivory-edge);
+  box-shadow:0 16px 30px var(--card-shadow-color),0 6px 0 var(--ivory-shadow),inset 0 2px 0 var(--card-inset)}
 .site:active,.site.pressed{
   transition:transform .025s ease,box-shadow .025s ease,border-bottom-width .025s ease !important;
   transform:translateY(6px) scale(.965) !important;
   border-bottom-width:1px !important;
-  border-color:#7d95b0 !important;
-  background:linear-gradient(180deg,#dbe4ef 0%,#ecf1f8 100%) !important;
-  box-shadow:0 2px 6px rgba(24,42,64,.2),0 0 0 2px rgba(125,149,176,.5),inset 0 4px 12px rgba(30,52,78,.22) !important}
+  border-color:var(--press-border) !important;
+  background:linear-gradient(180deg,var(--press-bg-top) 0%,var(--press-bg-bot) 100%) !important;
+  box-shadow:0 2px 6px var(--card-shadow-color),0 0 0 2px var(--press-ring),inset 0 4px 12px var(--press-inset) !important}
 .c2{--ac:#18589c}.c5{--ac:#0b7580}
 /* ===== DEEP JEWEL ICON BADGE ===== */
 .ico{position:relative;font-size:23px;width:48px;height:48px;border-radius:14px;display:flex;align-items:center;justify-content:center;flex:none;
@@ -102,56 +222,57 @@ h1{margin:0;padding:0;font-size:27px;font-weight:800;letter-spacing:-0.4px;line-
   transition:transform .08s ease}
 .site:hover .go{transform:translateX(2px)}
 .site:active .go,.site.pressed .go{transform:translateX(3px) scale(.9) !important}
-/* ===== TACTILE 3D EMBOSSED PEARL-ICE INSTALL CARDS ===== */
+/* ===== TACTILE 3D EMBOSSED INSTALL CARDS ===== */
 .apps{display:grid;grid-template-columns:1fr 1fr;gap:13px}
 .app{position:relative;display:flex;flex-direction:column;gap:3px;padding:14px 15px;border-radius:16px;
   background:linear-gradient(180deg,var(--ivory-top) 0%,var(--ivory-mid) 65%,var(--ivory-bot) 100%);
-  border:1.5px solid #d5dfec;border-top-color:#fff;border-bottom:5px solid var(--ivory-edge);
+  border:1.5px solid var(--card-border);border-top-color:var(--card-border-top);border-bottom:5px solid var(--ivory-edge);
   color:var(--ink);text-decoration:none;min-height:96px;cursor:pointer;
   -webkit-user-select:none;user-select:none;touch-action:manipulation;
-  box-shadow:0 9px 18px rgba(24,42,64,.14),0 3px 0 var(--ivory-shadow),inset 0 1.5px 0 #fff;
+  box-shadow:0 9px 18px var(--card-shadow-color),0 3px 0 var(--ivory-shadow),inset 0 1.5px 0 var(--card-inset);
   transition:transform .14s cubic-bezier(.22,1,.36,1),box-shadow .14s ease,border-bottom-width .1s ease}
-.app:hover{transform:translateY(-2px);border-color:#9fb2c9;border-bottom-color:var(--ivory-edge);
-  box-shadow:0 12px 22px rgba(24,42,64,.18),0 5px 0 var(--ivory-shadow),inset 0 1.5px 0 #fff}
+.app:hover{transform:translateY(-2px);border-color:var(--card-hover-border);border-bottom-color:var(--ivory-edge);
+  box-shadow:0 12px 22px var(--card-shadow-color),0 5px 0 var(--ivory-shadow),inset 0 1.5px 0 var(--card-inset)}
 .app:active,.app.pressed{
   transition:transform .025s ease,box-shadow .025s ease,border-bottom-width .025s ease !important;
   transform:translateY(5px) scale(.965) !important;
   border-bottom-width:1px !important;
-  border-color:#7d95b0 !important;
-  background:linear-gradient(180deg,#dbe4ef 0%,#ecf1f8 100%) !important;
-  box-shadow:0 2px 5px rgba(24,42,64,.18),0 0 0 2px rgba(125,149,176,.5),inset 0 3px 9px rgba(30,52,78,.22) !important}
+  border-color:var(--press-border) !important;
+  background:linear-gradient(180deg,var(--press-bg-top) 0%,var(--press-bg-bot) 100%) !important;
+  box-shadow:0 2px 5px var(--card-shadow-color),0 0 0 2px var(--press-ring),inset 0 3px 9px var(--press-inset) !important}
 .app .ai{font-size:25px}
 .app b{font-size:14px;font-weight:900;color:var(--ink)}
 .app small{color:var(--ink-muted);font-size:11.8px;font-weight:600}
 .app.me{border:2px solid #c9921a;border-bottom:5px solid #8d6106;
-  box-shadow:0 10px 22px rgba(24,42,64,.16),0 3px 0 #664603,inset 0 1.5px 0 #fff}
+  box-shadow:0 10px 22px var(--card-shadow-color),0 3px 0 #664603,inset 0 1.5px 0 var(--card-inset)}
 .app.me::after{content:"Aapke liye";position:absolute;top:9px;right:10px;font-size:10px;font-weight:900;
   background:linear-gradient(180deg,#ffea99 0%,#d9a11b 100%);color:#1a1200;padding:2px 8px;border-radius:999px;
   border:1px solid #fff3c4;box-shadow:0 2px 5px rgba(24,18,6,.18)}
 .need{display:none;margin:0 0 14px;padding:12px 14px;border-radius:14px;background:linear-gradient(180deg,#ffec9e 0%,#e6b020 100%);color:#1a1200;font-size:13.5px;font-weight:700;
-  border-bottom:4px solid #8d6106;box-shadow:0 8px 18px rgba(24,42,64,.16)}
-.note{margin:12px 0 0;font-size:12.5px;color:#30495d;font-weight:500}
-.disc{margin-top:28px;padding:13px 16px;border-radius:14px;text-align:center;font-size:12px;font-weight:800;color:#785200;
-  background:rgba(255,255,255,.84);border:1px solid #cdd8e6;border-bottom:3px solid #b4c1d1;
-  box-shadow:0 6px 14px rgba(24,42,64,.08)}
+  border-bottom:4px solid #8d6106;box-shadow:0 8px 18px var(--card-shadow-color)}
+.note{margin:12px 0 0;font-size:12.5px;color:var(--note-ink);font-weight:500}
+.note-link{color:var(--link);font-weight:800}
+.disc{margin-top:28px;padding:13px 16px;border-radius:14px;text-align:center;font-size:12px;font-weight:800;color:var(--disc-ink);
+  background:var(--disc-bg);border:1px solid var(--disc-border);border-bottom:3px solid var(--disc-edge);
+  box-shadow:0 6px 14px var(--card-shadow-color)}
 /* ===== AUTO UPDATE POPUP (NO UPDATE BUTTON) ===== */
-.upd-ov{display:none;position:fixed;inset:0;z-index:99;padding:18px;background:rgba(15,28,42,.56);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);align-items:center;justify-content:center}
+.upd-ov{display:none;position:fixed;inset:0;z-index:99;padding:18px;background:rgba(10,16,25,.6);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);align-items:center;justify-content:center}
 .upd-ov.on{display:flex}
 .upd-box{width:100%;max-width:360px;padding:22px 20px 18px;border-radius:20px;text-align:center;
-  background:linear-gradient(180deg,#ffffff 0%,#edf2f8 100%);
+  background:linear-gradient(180deg,var(--upd-top) 0%,var(--upd-bot) 100%);
   border:2px solid #c9921a;border-bottom:5px solid #8d6106;color:var(--ink);
-  box-shadow:0 24px 56px rgba(15,28,42,.36),inset 0 2px 0 #fff}
+  box-shadow:0 24px 56px rgba(0,0,0,.44),inset 0 2px 0 var(--card-inset)}
 .upd-ico{width:52px;height:52px;margin:0 auto 10px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;
   background:linear-gradient(145deg,#1a4b36 0%,#0b2419 100%);color:#ffd970;border:2px solid #c9921a;
-  box-shadow:0 8px 18px rgba(12,24,18,.24)}
+  box-shadow:0 8px 18px rgba(12,24,18,.28)}
 .upd-t{font-size:18px;font-weight:900;color:var(--ink);letter-spacing:.2px;margin:0 0 6px}
 .upd-m{font-size:13px;color:var(--ink-muted);margin:0 0 18px;line-height:1.45;font-weight:600}
 .upd-btns{display:flex;gap:10px}
 .upd-b{flex:1;font:inherit;font-size:13.5px;font-weight:800;padding:11px 12px;border-radius:12px;cursor:pointer;text-decoration:none;text-align:center;transition:transform .04s ease}
 .upd-b:active,.upd-b.pressed{transform:translateY(4px) scale(.96) !important;border-bottom-width:1px !important}
 .upd-b.pri{background:linear-gradient(180deg,#ffea9c 0%,#e6b020 70%,#a87606 100%);color:#1a1200;border:1px solid #fff3c4;border-bottom:4px solid #6b4a02;
-  box-shadow:0 6px 14px rgba(24,18,6,.2)}
-.upd-b.sec{background:linear-gradient(180deg,#ffffff 0%,#e3eaf3 100%);color:var(--ink);border:1px solid #c5d1e0;border-bottom:4px solid #99aac0}
+  box-shadow:0 6px 14px rgba(24,18,6,.24)}
+.upd-b.sec{background:linear-gradient(180deg,var(--upd-sec-top) 0%,var(--upd-sec-bot) 100%);color:var(--ink);border:1px solid var(--upd-sec-border);border-bottom:4px solid var(--upd-sec-edge)}
 a,button{-webkit-tap-highlight-color:transparent}
 @media (max-width:430px){.txt b{font-size:13.2px}.ico{width:42px;height:42px;font-size:20px;border-radius:12px}.site{gap:12px;padding:14px 13px 14px 16px}.go{width:30px;height:30px;font-size:20px}}
 @media (max-width:350px){.txt b{font-size:12.2px}}
@@ -171,7 +292,7 @@ a,button{-webkit-tap-highlight-color:transparent}
 .scb{display:block;width:100%;font:inherit;font-weight:900;font-size:14px;color:#1a1200;
   background:linear-gradient(180deg,#ffea9c 0%,#eab629 68%,#ae7a07 100%);
   border:1.5px solid #fff3c4;border-bottom:6px solid #7d5603;border-radius:15px;padding:13px 16px;cursor:pointer;text-align:center;
-  touch-action:manipulation;box-shadow:0 10px 20px rgba(28,22,8,.2),0 3px 0 #4f3501,inset 0 1.5px 0 rgba(255,255,255,.78);
+  touch-action:manipulation;box-shadow:0 10px 20px rgba(28,22,8,.22),0 3px 0 #4f3501,inset 0 1.5px 0 rgba(255,255,255,.78);
   transition:transform .12s cubic-bezier(.22,1,.36,1),box-shadow .12s ease,border-bottom-width .08s ease}
 .scb:hover{transform:translateY(-1px)}
 .scb:active,.scb.pressed{
@@ -181,30 +302,16 @@ a,button{-webkit-tap-highlight-color:transparent}
 .scrow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
 .scb.sm{font-size:12.5px;font-weight:800;color:var(--ink);
   background:linear-gradient(180deg,var(--ivory-top) 0%,var(--ivory-mid) 66%,var(--ivory-bot) 100%);
-  border:1.5px solid #d5dfec;border-top-color:#fff;border-bottom:5px solid var(--ivory-edge);padding:12px 10px;
-  box-shadow:0 8px 16px rgba(24,42,64,.14),0 2px 0 var(--ivory-shadow),inset 0 1.5px 0 #fff}
+  border:1.5px solid var(--card-border);border-top-color:var(--card-border-top);border-bottom:5px solid var(--ivory-edge);padding:12px 10px;
+  box-shadow:0 8px 16px var(--card-shadow-color),0 2px 0 var(--ivory-shadow),inset 0 1.5px 0 var(--card-inset)}
 .scb.sm:active,.scb.sm.pressed{border-bottom-width:1px !important;
-  background:linear-gradient(180deg,#dbe4ef 0%,#ecf1f8 100%) !important;
-  box-shadow:0 2px 5px rgba(24,42,64,.18),0 0 0 2px rgba(125,149,176,.5),inset 0 3px 8px rgba(30,52,78,.22) !important}
-.steps{display:none;margin-top:10px;padding:12px 14px;border-radius:14px;background:#fff;border:1.5px solid #cfd9e6;border-bottom:4px solid var(--ivory-edge);font-size:13px;color:var(--ink);
-  box-shadow:0 8px 18px rgba(24,42,64,.12)}
-.steps b{color:#7d5400}
+  background:linear-gradient(180deg,var(--press-bg-top) 0%,var(--press-bg-bot) 100%) !important;
+  box-shadow:0 2px 5px var(--card-shadow-color),0 0 0 2px var(--press-ring),inset 0 3px 8px var(--press-inset) !important}
+.steps{display:none;margin-top:10px;padding:12px 14px;border-radius:14px;background:var(--steps-bg);border:1.5px solid var(--steps-border);border-bottom:4px solid var(--steps-edge);font-size:13px;color:var(--ink);
+  box-shadow:0 8px 18px var(--card-shadow-color)}
+.steps b{color:var(--steps-b)}
 .steps ol{margin:6px 0 0;padding-left:18px}
 .steps li{margin:3px 0}
-.sac{display:none;margin:0 0 14px;padding:14px 16px;border-radius:16px;
-  background:linear-gradient(180deg,#fff 0%,#edf2f8 100%);
-  border:2px solid #c9921a;border-bottom:5px solid #8d6106;font-size:13px;line-height:1.5;color:var(--ink);
-  box-shadow:0 12px 24px rgba(24,42,64,.16)}
-.sac.on{display:block}
-.sac-t{font-size:14px;font-weight:900;color:#7a5200;margin-bottom:5px}
-.sac-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-.sac-btn{font:inherit;font-size:12.5px;font-weight:800;border-radius:11px;padding:9px 14px;cursor:pointer;
-  border:1px solid #c5d1e0;border-bottom:4px solid #99aac0;background:linear-gradient(180deg,#fff 0%,#e3eaf3 100%);color:var(--ink);
-  box-shadow:0 4px 10px rgba(24,42,64,.14);transition:transform .04s ease}
-.sac-btn.pri{background:linear-gradient(180deg,#ffea99 0%,#e6b020 70%,#a87606 100%);color:#1a1200;border-color:#fff3c4;border-bottom-color:#6b4a02}
-.sac-btn:active,.sac-btn.pressed{transform:translateY(4px) scale(.96) !important;border-bottom-width:1px !important}
-.sac details{margin-top:8px;font-size:12px;color:var(--ink-muted)}
-.sac summary{cursor:pointer;font-weight:800;color:var(--ink)}
 </style>
 <script src="/_aistudio-iframe.js?v=b4dec409"></script></head>
 <body>
@@ -237,7 +344,7 @@ a,button{-webkit-tap-highlight-color:transparent}
       <div class="app" id="a-ios" role="button" tabindex="0" style="cursor:pointer"><span class="ai">&#128241;</span><b>iPhone</b><small>Safari me Share &rarr; Add to Home Screen</small></div>
     </div>
     <p class="note">Website na khule (Google login ki dikkat) to pehle app install karo, ya Incognito / Private window me kholo.</p>
-    <p class="note">Download button par error (jaise 504) aaye to <a href="https://github.com/equitystockmarket555-blip/AIpro-516/releases" style="color:#0b2c1d;font-weight:800">Releases page</a> se file lo, ya thodi der baad dobara dabao.</p>
+    <p class="note">Download button par error (jaise 504) aaye to <a class="note-link" href="https://github.com/equitystockmarket555-blip/AIpro-516/releases">Releases page</a> se file lo, ya thodi der baad dobara dabao.</p>
     <p class="note">Windows me <b>Smart App Control</b> ya SmartScreen .exe ko roke to niche <b>Shortcut</b> wala tareeka use karo, install ki zarurat nahi.</p>
 
     <div class="sec" style="margin-top:22px">Shortcut <span>(install nahi hota to ye sabse aasan)</span></div>
@@ -276,6 +383,20 @@ a,button{-webkit-tap-highlight-color:transparent}
   try { inFrame = window.self !== window.top; } catch (e) { inFrame = true; }
   var standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
   var isApp = location.search.indexOf('app=1') >= 0 || location.protocol === 'file:';
+
+  // ===== AUTOMATIC SYSTEM LIGHT / DARK MODE SYNC =====
+  var themeMeta = document.querySelector('meta[name="theme-color"]');
+  var darkMq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+  function syncColorMode() {
+    var dark = !!(darkMq && darkMq.matches);
+    document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+    if (themeMeta) themeMeta.setAttribute('content', dark ? '#0a1019' : '#edf2f8');
+  }
+  syncColorMode();
+  if (darkMq) {
+    if (darkMq.addEventListener) darkMq.addEventListener('change', syncColorMode);
+    else if (darkMq.addListener) darkMq.addListener(syncColorMode);
+  }
 
   // ===== UNMISTAKABLE PHYSICAL PRESS-DOWN ANIMATION (WORKS ON QUICK TAP & LINKS) =====
   var PRESS_SEL = '.site,.app,.scb,.sac-btn,.upd-b';
@@ -399,74 +520,19 @@ a,button{-webkit-tap-highlight-color:transparent}
     if (insEl) insEl.style.display = 'none';
   });
   var steps = document.getElementById('sc-steps');
-  function copyHubLink(btn) {
-    var url = location.href.split('#')[0];
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(url).then(function () {
-        if (btn) btn.textContent = '\u2713 Link Copied!';
-      }).catch(function () { if (btn) btn.textContent = url; });
-    } else if (btn) {
-      btn.textContent = url;
-    }
-  }
-  function browserGuideHtml(missing) {
-    var isEdge = /edg\//i.test(ua);
-    var isChrome = /chrome|crios/i.test(ua) && !isEdge && !/opr\//i.test(ua);
-    var warn = '';
-    if (missing && missing.length) {
-      warn = '<div style="margin-bottom:8px;padding:8px 10px;border-radius:10px;background:#fef3c7;border:1px solid #d97706;color:#78350f;font-size:12.5px"><b>&#9888;&#65039; GitHub par ye PWA file missing hai:</b> <code>' + missing.join(', ') + '</code><br>Is wajah se 1-click Install popup nahi aa raha. Ye files GitHub repo ke root folder me upload karke page refresh karein.</div>';
-    }
-    if (/iphone|ipad|ipod/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1)) {
-      return warn + '<b>iPhone / iPad (Safari):</b><ol><li>Neeche <b>Share</b> button dabao</li><li><b>Add to Home Screen</b> chuno</li><li><b>Add</b> dabao</li></ol>';
-    }
-    if (/android/i.test(ua)) {
-      return warn + '<b>Android (Chrome):</b><ol><li>Upar teen dot <b>&#8942;</b> dabao</li><li><b>Install app</b> ya <b>Add to Home screen</b> chuno</li><li><b>Install</b> dabao, home screen par icon aa jaayega</li></ol>';
-    }
-    if (/windows/i.test(ua)) {
-      var tip = isEdge
-        ? '<b>Microsoft Edge me seedha install karo:</b><ol><li>Address bar ke daayein side <b>App Install (&#128187; / +)</b> icon dabao</li><li>Ya upar <b>&middot;&middot;&middot;</b> &rarr; <b>Apps</b> &rarr; <b>Install this site as an app</b> dabao</li><li><b>Install</b> dabao — bina .exe ke asli Desktop &amp; Start Menu app ban jaayega!</li></ol>'
-        : isChrome
-          ? '<b>Google Chrome me seedha install karo:</b><ol><li>Address bar ke daayein side <b>Install (&#128187; / &#8853;)</b> icon dabao</li><li>Ya upar <b>&#8942;</b> &rarr; <b>Cast, save and share</b> &rarr; <b>Install page as app</b> dabao</li><li><b>Install</b> dabao — bina .exe ke asli Desktop &amp; Start Menu app ban jaayega!</li></ol>'
-          : '<b>Windows 11 me install karne ke liye ye link Google Chrome ya Microsoft Edge me kholo:</b><ol><li>Neeche <b>Copy Page Link</b> dabakar Chrome/Edge me paste karo</li><li>Address bar me <b>Install</b> icon dabao (ya Menu &rarr; <b>Install as app</b>)</li></ol>';
-      return warn + tip + '<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button type="button" id="copy-hub-btn" style="font:inherit;font-size:12px;font-weight:700;padding:6px 12px;border-radius:8px;border:1px solid #94a3b8;background:#fff;color:#0f2433;cursor:pointer">&#128203; Copy Page Link</button><a href="https://github.com/equitystockmarket555-blip/AIpro-516/releases/latest/download/AIpro516-Setup.exe" style="font-size:12px;font-weight:700;padding:6px 12px;border-radius:8px;border:1px solid #b4c1d1;background:#edf2f8;color:#0f2433;text-decoration:none">&#129695; Setup .exe download</a></div>';
-    }
-    return warn + '<b>Mac:</b><ol><li><b>Chrome / Edge:</b> address bar me <b>Install</b> icon dabao</li><li><b>Safari:</b> <b>File</b> &rarr; <b>Add to Dock</b></li></ol>';
-  }
-  function renderSteps(html) {
-    steps.innerHTML = html;
-    steps.style.display = 'block';
-    var cb = document.getElementById('copy-hub-btn');
-    if (cb) cb.onclick = function () { copyHubLink(cb); };
-    steps.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-  }
   function showSteps() {
-    renderSteps(browserGuideHtml(null));
-    if (!inFrame && !isApp && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-      var required = ['manifest.json', 'sw.js', 'icon-192.png', 'icon-512.png'];
-      Promise.all(required.map(function (f) {
-        return fetch(f + '?chk=' + Date.now(), { method: 'HEAD', cache: 'no-store' })
-          .then(function (r) { return r.ok ? null : f; })
-          .catch(function () { return null; });
-      })).then(function (res) {
-        var missing = res.filter(Boolean);
-        if (missing.length) renderSteps(browserGuideHtml(missing));
-      });
+    var h;
+    if (/iphone|ipad|ipod/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1)) {
+      h = '<b>iPhone / iPad (Safari):</b><ol><li>Neeche <b>Share</b> button dabao</li><li><b>Add to Home Screen</b> chuno</li><li><b>Add</b> dabao</li></ol>';
+    } else if (/android/i.test(ua)) {
+      h = '<b>Android (Chrome):</b><ol><li>Upar teen dot <b>&#8942;</b> dabao</li><li><b>Install app</b> ya <b>Add to Home screen</b> chuno</li><li><b>Install</b> dabao, home screen par icon aa jaayega</li></ol>';
+    } else if (/windows/i.test(ua)) {
+      h = '<b>Windows (Chrome ya Edge):</b><ol><li><b>Chrome:</b> address bar ke daayein <b>Install</b> icon dabao, ya <b>&#8942;</b> &rarr; <b>Cast, save and share</b> &rarr; <b>Install page as app</b></li><li><b>Edge:</b> <b>&middot;&middot;&middot;</b> &rarr; <b>Apps</b> &rarr; <b>Install this site as an app</b></li><li><b>Install</b> dabao. Desktop aur Start menu me shortcut ban jaayega, .exe ki zarurat nahi</li></ol>';
+    } else {
+      h = '<b>Mac:</b><ol><li><b>Chrome / Edge:</b> address bar me <b>Install</b> icon dabao</li><li><b>Safari:</b> <b>File</b> &rarr; <b>Add to Dock</b></li></ol>';
     }
-  }
-  function triggerPwaInstall() {
-    if (dp) {
-      dp.prompt();
-      dp.userChoice.then(function (choice) {
-        dp = null;
-        if (choice && choice.outcome === 'accepted') {
-          renderSteps('<b>&#9989; AIPro@516 install ho raha hai!</b> Thodi der me Desktop aur Start Menu me app icon dikh jaayega.');
-        } else {
-          showSteps();
-        }
-      });
-      return;
-    }
-    showSteps();
+    steps.innerHTML = h;
+    steps.style.display = 'block';
   }
   function save(name, text, type) {
     try {
@@ -483,17 +549,22 @@ a,button{-webkit-tap-highlight-color:transparent}
   var bMac = document.getElementById('sc-webloc');
   var bIos = document.getElementById('a-ios');
   if (bIos) bIos.onclick = function () {
-    renderSteps('<b>iPhone / iPad (Safari):</b><ol><li>Is page ko <b>Safari</b> browser me kholo (Chrome me nahi)</li><li>Neeche <b>Share</b> button (&#11014;&#65039;) dabao</li><li>Neeche scroll karke <b>Add to Home Screen</b> chuno</li><li>Upar <b>Add</b> dabao — full-screen app icon aa jaayega</li></ol>');
+    steps.innerHTML = '<b>iPhone / iPad (Safari):</b><ol><li>Neeche <b>Share</b> button dabao</li><li><b>Add to Home Screen</b> chuno</li><li><b>Add</b> dabao</li></ol>';
+    steps.style.display = 'block';
   };
-  if (bMain) bMain.onclick = triggerPwaInstall;
-  function downloadWinUrl() {
+  if (bMain) bMain.onclick = function () {
+    if (dp) { dp.prompt(); dp.userChoice.then(function () { dp = null; }); }
+    showSteps();
+  };
+  if (bUrl) bUrl.onclick = function () {
     save('AIpro516.url', '[InternetShortcut]\r\nURL=' + HUB + '\r\n', 'application/octet-stream');
-    renderSteps('<b>AIpro516.url</b> download ho gayi. Isse <b>Desktop</b> par rakho aur double-click karo. Download par warning aaye to <b>Keep</b> dabao.');
-  }
-  if (bUrl) bUrl.onclick = downloadWinUrl;
+    steps.innerHTML = 'File download ho gayi. Use <b>Desktop</b> par rakho, double click karoge to AIPro@516 khulega. Download par warning aaye to <b>Keep</b> dabao.';
+    steps.style.display = 'block';
+  };
   if (bMac) bMac.onclick = function () {
     save('AIpro516.webloc', '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0"><dict><key>URL</key><string>' + HUB + '</string></dict></plist>\n', 'application/octet-stream');
-    renderSteps('File download ho gayi. Use <b>Desktop</b> par rakho, double click karoge to AIPro@516 khulega.');
+    steps.innerHTML = 'File download ho gayi. Use <b>Desktop</b> par rakho, double click karoge to AIPro@516 khulega.';
+    steps.style.display = 'block';
   };
   // already app ki tarah khula hai to install wala hissa chhupa do
   if (standalone && !isApp) { var ins = document.getElementById('inst'); if (ins) ins.style.display = 'none'; }
