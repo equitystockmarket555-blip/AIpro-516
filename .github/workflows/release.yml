@@ -241,25 +241,56 @@ jobs:
                   HorizontalScrollView hs = new HorizontalScrollView(this);
                   hs.setBackgroundColor(headerColor);
                   hs.setHorizontalScrollBarEnabled(false);
+                  hs.setClipToPadding(false);
+                  hs.setClipChildren(false);
                   LinearLayout row = new LinearLayout(this);
                   row.setOrientation(LinearLayout.HORIZONTAL);
-                  row.setPadding(dp(8), dp(8), dp(8), dp(8));
+                  row.setClipToPadding(false);
+                  row.setClipChildren(false);
+                  row.setPadding(dp(10), dp(9), dp(10), dp(12));
                   for (int i = 0; i < tabViews.length; i++) {
                       final int idx = i - 1;
-                      TextView t = new TextView(this);
+                      final int tabPos = i;
+                      final TextView t = new TextView(this);
                       t.setText(i == 0 ? "\uD83C\uDFE0 Home" : TABS[i - 1]);
                       t.setTextSize(13);
                       t.setTypeface(Typeface.DEFAULT_BOLD);
                       t.setGravity(Gravity.CENTER);
-                      t.setPadding(dp(14), dp(8), dp(14), dp(8));
+                      t.setPadding(dp(15), dp(8), dp(15), dp(9));
+                      t.setShadowLayer(1f, 0f, 1.2f, 0xE6FFFFFF);
+                      t.setOnTouchListener(new View.OnTouchListener() {
+                          @Override
+                          public boolean onTouch(View v, MotionEvent ev) {
+                              int a = ev.getAction();
+                              if (a == MotionEvent.ACTION_DOWN) {
+                                  applyTabEmbossed(tabPos, true);
+                                  v.animate().scaleX(0.95f).scaleY(0.95f).translationY(dp(4)).setDuration(28).start();
+                                  if (Build.VERSION.SDK_INT >= 21) v.setElevation(dp(1));
+                              } else if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL) {
+                                  v.postDelayed(new Runnable() {
+                                      @Override
+                                      public void run() {
+                                          t.animate().scaleX(1f).scaleY(1f).translationY(0f).setDuration(95).start();
+                                          refreshTabs();
+                                      }
+                                  }, 135);
+                              }
+                              return false;
+                          }
+                      });
                       t.setOnClickListener(new View.OnClickListener() {
                           @Override
                           public void onClick(View v) {
-                              select(idx);
+                              v.postDelayed(new Runnable() {
+                                  @Override
+                                  public void run() {
+                                      select(idx);
+                                  }
+                              }, 125);
                           }
                       });
                       LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(WRAP, WRAP);
-                      lp.rightMargin = dp(6);
+                      lp.rightMargin = dp(8);
                       row.addView(t, lp);
                       tabViews[i] = t;
                   }
@@ -267,9 +298,15 @@ jobs:
                   LinearLayout headRow = new LinearLayout(this);
                   headRow.setOrientation(LinearLayout.HORIZONTAL);
                   headRow.setBackgroundColor(headerColor);
+                  headRow.setClipToPadding(false);
+                  headRow.setClipChildren(false);
                   headRow.setGravity(Gravity.CENTER_VERTICAL);
                   headRow.addView(hs, new LinearLayout.LayoutParams(MATCH, WRAP));
                   root.addView(headRow, new LinearLayout.LayoutParams(MATCH, WRAP));
+
+                  View headLine = new View(this);
+                  headLine.setBackgroundColor(0xFFC8BEAA);
+                  root.addView(headLine, new LinearLayout.LayoutParams(MATCH, dp(1)));
 
                   bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
                   bar.setVisibility(View.GONE);
@@ -592,27 +629,54 @@ jobs:
                   refreshTabs();
               }
 
+              private void applyTabEmbossed(int i, boolean pressed) {
+                  if (i < 0 || i >= tabViews.length || tabViews[i] == null) {
+                      return;
+                  }
+                  boolean on = (i - 1) == cur;
+                  GradientDrawable rim = new GradientDrawable();
+                  rim.setCornerRadius(dp(19));
+                  GradientDrawable face = new GradientDrawable(
+                      GradientDrawable.Orientation.TOP_BOTTOM,
+                      pressed
+                          ? new int[]{0xFFD6CEBC, 0xFFE5DFD1}
+                          : (on
+                              ? new int[]{0xFFDBD3C2, 0xFFEDE7DA}
+                              : new int[]{0xFFFFFFFF, 0xFFF3EEE3, 0xFFE6DFD1})
+                  );
+                  face.setCornerRadius(dp(19));
+                  if (pressed) {
+                      rim.setColor(0xFF918672);
+                      face.setStroke(dp(1), 0xFF918672);
+                      LayerDrawable ld = new LayerDrawable(new GradientDrawable[]{rim, face});
+                      ld.setLayerInset(1, 0, dp(4), 0, 0);
+                      tabViews[i].setBackground(ld);
+                      tabViews[i].setTextColor(0xFF102018);
+                      if (Build.VERSION.SDK_INT >= 21) tabViews[i].setElevation(dp(1));
+                  } else if (on) {
+                      // Blind-embossed stamped/recessed neutral pearl ivory active tab (ZERO color)
+                      rim.setColor(0xFFA29783);
+                      face.setStroke(dp(1), 0xFF988D79);
+                      LayerDrawable ld = new LayerDrawable(new GradientDrawable[]{rim, face});
+                      ld.setLayerInset(1, 0, dp(3), 0, dp(1));
+                      tabViews[i].setBackground(ld);
+                      tabViews[i].setTextColor(0xFF0C1E16);
+                      if (Build.VERSION.SDK_INT >= 21) tabViews[i].setElevation(dp(1));
+                  } else {
+                      // Raised 3D embossed neutral pearl off-white pill with thick sculpted bevel
+                      rim.setColor(0xFF9E927D);
+                      face.setStroke(dp(1), 0xFFFFFFFF);
+                      LayerDrawable ld = new LayerDrawable(new GradientDrawable[]{rim, face});
+                      ld.setLayerInset(1, 0, 0, 0, dp(5));
+                      tabViews[i].setBackground(ld);
+                      tabViews[i].setTextColor(0xFF1C2D25);
+                      if (Build.VERSION.SDK_INT >= 21) tabViews[i].setElevation(dp(7));
+                  }
+              }
+
               private void refreshTabs() {
                   for (int i = 0; i < tabViews.length; i++) {
-                      if (tabViews[i] == null) {
-                          continue;
-                      }
-                      boolean on = (i - 1) == cur;
-                      int col = (i == 0) ? (dark ? 0xFF2E5A44 : 0xFF2E7D57) : COLORS[i - 1];
-                      GradientDrawable g;
-                      if (on) {
-                          g = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0x44FFFFFF, col, 0x33000000});
-                          g.setStroke(dp(1), 0x88FFF4C8);
-                          tabViews[i].setTextColor(Color.WHITE);
-                          if (Build.VERSION.SDK_INT >= 21) tabViews[i].setElevation(dp(5));
-                      } else {
-                          g = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0x22FFFFFF, 0x22000000});
-                          g.setStroke(dp(1), lineColor);
-                          tabViews[i].setTextColor(mutedColor);
-                          if (Build.VERSION.SDK_INT >= 21) tabViews[i].setElevation(dp(2));
-                      }
-                      g.setCornerRadius(dp(18));
-                      tabViews[i].setBackground(g);
+                      applyTabEmbossed(i, false);
                   }
               }
 
@@ -1107,18 +1171,18 @@ jobs:
           <meta charset="utf-8">
           <meta name="viewport" content="width=device-width, initial-scale=1">
           <style>
-          :root{--bg:#efeae0;--text:#0b2c1d;--line:#cbc2ad}
+          :root{--bg:#efeae0;--text:#182921;--line:#c9c0ad}
           *{box-sizing:border-box}
           html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;user-select:none}
-          .bar{display:flex;align-items:center;gap:7px;height:100%;padding:0 10px;overflow-x:auto;border-bottom:1px solid #d5cbb5}
+          .bar{display:flex;align-items:center;gap:9px;height:100%;padding:0 12px;overflow-x:auto;border-bottom:1px solid #d5cbb5;box-shadow:inset 0 -1px 0 rgba(255,255,255,.75)}
           .bar::-webkit-scrollbar{display:none}
-          .tab{flex:none;border:1px solid #d5cbb5;border-bottom:3px solid #b3a88e;background:linear-gradient(180deg,#ffffff 0%,#f5f0e5 100%);color:var(--text);border-radius:18px;padding:7px 15px;font-size:13px;font-weight:800;cursor:pointer;white-space:nowrap;box-shadow:0 3px 7px rgba(24,20,12,.14);transition:transform .04s ease,box-shadow .04s ease,border-bottom-width .04s ease}
-          .tab:hover{transform:translateY(-1px);border-color:#c9921a}
-          .tab:active,.tab.pressed{transform:translateY(3px) scale(.96);border-bottom-width:1px;border-color:#c9921a;box-shadow:inset 0 2px 6px rgba(48,38,16,.24)}
-          .tab.on{color:#1a1200;background:linear-gradient(180deg,#ffea9c 0%,#e6b020 72%,#b9850c 100%);border-color:#fff3c4;border-bottom:3px solid #7d5603;box-shadow:0 3px 8px rgba(28,22,8,.22)}
+          .tab{flex:none;border:1px solid #d8d0c0;border-top:1px solid #ffffff;border-bottom:4px solid #a99f8c;background:linear-gradient(180deg,#ffffff 0%,#f2ede2 58%,#e4ddd0 100%);color:var(--text);text-shadow:0 1px 0 rgba(255,255,255,.95);border-radius:18px;padding:7px 16px;font-size:13px;font-weight:800;cursor:pointer;white-space:nowrap;box-shadow:0 5px 10px rgba(32,26,16,.18),0 1px 2px rgba(32,26,16,.12),inset 0 2px 1px rgba(255,255,255,.95),inset 0 -2px 3px rgba(130,118,96,.18);transition:transform .03s ease,box-shadow .03s ease,border-bottom-width .03s ease}
+          .tab:hover{transform:translateY(-1px);box-shadow:0 6px 12px rgba(32,26,16,.22),inset 0 2px 1px #ffffff,inset 0 -2px 3px rgba(130,118,96,.2)}
+          .tab:active,.tab.pressed{transform:translateY(4px) scale(.955);border-top-color:#b5ab98;border-bottom-width:1px;border-color:#9e937f;background:linear-gradient(180deg,#dfd8c8 0%,#ebe5d8 100%);box-shadow:inset 0 3px 7px rgba(42,36,24,.28),0 1px 2px rgba(255,255,255,.65)}
+          .tab.on{color:#0f2119;border:1px solid #b5ab98;border-top:2px solid #a69c89;border-bottom:1px solid #ffffff;background:linear-gradient(180deg,#e4ddd0 0%,#f2eee5 100%);box-shadow:inset 0 2px 5px rgba(42,36,24,.22),inset 0 -1px 0 rgba(255,255,255,.9),0 1px 1px rgba(255,255,255,.8)}
           .sp{flex:1}
           .ic{flex:none;border:1px solid transparent;background:transparent;color:var(--text);font-size:18px;cursor:pointer;padding:4px 10px;border-radius:10px;transition:transform .04s ease}
-          .ic:hover{background:rgba(11,44,29,.08)}
+          .ic:hover{background:rgba(24,41,33,.08)}
           .ic:active{transform:translateY(2px) scale(.92)}
           </style>
           </head>
