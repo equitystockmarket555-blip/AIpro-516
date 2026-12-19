@@ -816,7 +816,8 @@ jobs:
           cat > mkicon.py <<'EOF'
           from PIL import Image
           import os
-          src = Image.open("icon.png").convert("RGBA")
+          src_path = "icon-512.png" if os.path.exists("icon-512.png") else ("icon.png" if os.path.exists("icon.png") else "icon-192.png")
+          src = Image.open(src_path).convert("RGBA")
           for name, px in [("mdpi", 48), ("hdpi", 72), ("xhdpi", 96), ("xxhdpi", 144), ("xxxhdpi", 192)]:
               p = os.path.join("app/src/main/res", "mipmap-" + name)
               os.makedirs(p, exist_ok=True)
@@ -890,8 +891,15 @@ jobs:
         shell: bash
         run: |
           mkdir -p desk/build
-          cp icon.png desk/build/icon.png
-          cp icon.png desk/logo.png
+          if [ -f icon-512.png ]; then
+            cp icon-512.png desk/build/icon.png
+            cp icon-512.png desk/logo.png
+          elif [ -f icon.png ]; then
+            powershell.exe -NoProfile -Command "Add-Type -AssemblyName System.Drawing; \$img = [System.Drawing.Image]::FromFile((Resolve-Path 'icon.png')); \$bmp = New-Object System.Drawing.Bitmap 512, 512; \$g = [System.Drawing.Graphics]::FromImage(\$bmp); \$g.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic; \$g.DrawImage(\$img, 0, 0, 512, 512); \$bmp.Save((Join-Path (Get-Location) 'desk/build/icon.png'), [System.Drawing.Imaging.ImageFormat]::Png); \$bmp.Save((Join-Path (Get-Location) 'desk/logo.png'), [System.Drawing.Imaging.ImageFormat]::Png); \$g.Dispose(); \$bmp.Dispose(); \$img.Dispose()"
+          else
+            cp icon-192.png desk/build/icon.png
+            cp icon-192.png desk/logo.png
+          fi
           cp index.html desk/index.html
 
           cat > desk/package.json <<'EOF'
