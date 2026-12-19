@@ -155,7 +155,7 @@ h1{margin:0;padding:0;font-size:27px;font-weight:800;letter-spacing:-0.4px;line-
 a,button{-webkit-tap-highlight-color:transparent}
 @media (max-width:430px){.txt b{font-size:13.2px}.ico{width:42px;height:42px;font-size:20px;border-radius:12px}.site{gap:12px;padding:14px 13px 14px 16px}.go{width:30px;height:30px;font-size:20px}}
 @media (max-width:350px){.txt b{font-size:12.2px}}
-@media (min-width:720px){.grid{grid-template-columns:1fr 1fr;gap:18px}.apps{grid-template-columns:repeat(4,1fr)}.app.me{grid-column:auto}h1{font-size:32px}.logo-emboss{width:148px;height:148px}}
+@media (min-width:720px){.grid{grid-template-columns:1fr 1fr;gap:18px}.apps{grid-template-columns:repeat(3,1fr)}.app.me{grid-column:auto}h1{font-size:32px}.logo-emboss{width:148px;height:148px}}
 /* ===== MOBILE / PORTRAIT AUTO ADJUST ===== */
 @media (max-width:600px){
   body{padding-left:14px;padding-right:14px}
@@ -231,27 +231,14 @@ a,button{-webkit-tap-highlight-color:transparent}
 
   <section id="inst">
     <div class="sec">App install karo <span>(ek baar, phir koi dikkat nahi)</span></div>
-    <div class="sac" id="sac-box">
-      <div class="sac-t">&#128737;&#65039; Windows 11 par &ldquo;Smart App Control blocked&rdquo; aaye to:</div>
-      <div>Naye Windows 11 laptops (Intel Core Ultra) me <b>Smart App Control</b> bina paid Microsoft certificate wali kisi bhi <code>.exe</code> file ko rok deta hai. <b>Bina setting badle 10 second me install karne ke liye</b> neeche wala <b>Windows Web App</b> use karo (Edge / Chrome se seedha Desktop &amp; Start Menu app banega — Smart App Control kabhi nahi rokega).</div>
-      <div class="sac-btns">
-        <button type="button" class="sac-btn pri" id="sac-pwa-btn">&#9889; Windows App Install (Bina .exe)</button>
-        <button type="button" class="sac-btn" id="sac-url-btn">&#128421;&#65039; Desktop Shortcut (.url)</button>
-      </div>
-      <details>
-        <summary>Agar phir bhi .exe hi chalana ho (Advanced)</summary>
-        <div style="margin-top:4px">Windows Search me <b>Smart App Control</b> kholo &rarr; <b>Off</b> karo. (Dhyaan rahe: ek baar Off karne par ye bina Windows reset kiye wapas On nahi hota, isliye upar wala Chrome / Edge App Install zyada safe hai.)</div>
-      </details>
-    </div>
     <div class="apps">
-      <a class="app" id="a-android" href="https://github.com/equitystockmarket555-blip/AIpro-516/releases/latest/download/AIpro516.apk"><span class="ai">&#129302;</span><b>Android</b><small>Release APK download</small></a>
-      <div class="app" id="a-win-app" role="button" tabindex="0" style="cursor:pointer"><span class="ai">&#128187;</span><b>Windows App (Safe)</b><small>Chrome / Edge se 1-click install (bina .exe)</small></div>
-      <a class="app" id="a-windows" href="https://github.com/equitystockmarket555-blip/AIpro-516/releases/latest/download/AIpro516-Setup.exe"><span class="ai">&#129695;</span><b>Windows .exe</b><small>Setup download (SAC Off PC ke liye)</small></a>
-      <div class="app" id="a-ios" role="button" tabindex="0" style="cursor:pointer"><span class="ai">&#128241;</span><b>iPhone / iPad</b><small>Safari me Share &rarr; Add to Home Screen (tap karo)</small></div>
+      <a class="app" id="a-android" href="https://github.com/equitystockmarket555-blip/AIpro-516/releases/latest/download/AIpro516.apk"><span class="ai">&#129302;</span><b>Android</b><small>APK download</small></a>
+      <a class="app" id="a-windows" href="https://github.com/equitystockmarket555-blip/AIpro-516/releases/latest/download/AIpro516-Setup.exe"><span class="ai">&#129695;</span><b>Windows</b><small>.exe download</small></a>
+      <div class="app" id="a-ios" role="button" tabindex="0" style="cursor:pointer"><span class="ai">&#128241;</span><b>iPhone</b><small>Safari me Share &rarr; Add to Home Screen</small></div>
     </div>
-    <p class="note"><b>Android APK install na ho to:</b> Purana AIPro@516 app pehle uninstall karo &rarr; Settings me Chrome/Files ke liye <b>Install unknown apps</b> Allow karo &rarr; Play Protect popup par <b>More details &rarr; Install anyway</b> dabao. Phir bhi na ho to neeche <b>Shortcut / Web App</b> use karo.</p>
-    <p class="note"><b>Laptop (Windows / Mac):</b> Agar Windows 11 me <b>Smart App Control</b> <code>.exe</code> ko block kare, to <b>Windows App (Safe)</b> card dabao — Edge (<code>&middot;&middot;&middot; &rarr; Apps &rarr; Install this site as an app</code>) ya Chrome (<code>&#8942; &rarr; Cast, save and share &rarr; Install page as app</code>) se bina <code>.exe</code> asli desktop app ban jaayega. Agar SmartScreen aaye to <b>More info &rarr; Run anyway</b> dabao, ya <a href="https://github.com/equitystockmarket555-blip/AIpro-516/releases/latest/download/AIpro516-Portable.exe" style="color:#0b2c1d;font-weight:800">Portable .exe</a> / <a href="https://github.com/equitystockmarket555-blip/AIpro-516/releases" style="color:#0b2c1d;font-weight:800">Releases page</a> dekho.</p>
-    <p class="note"><b>iPhone:</b> iPhone me .apk ya .exe install nahi hota. Is page ko <b>Safari</b> me kholkar Share &rarr; <b>Add to Home Screen</b> karo, full-screen iPhone app ban jaayegi.</p>
+    <p class="note">Website na khule (Google login ki dikkat) to pehle app install karo, ya Incognito / Private window me kholo.</p>
+    <p class="note">Download button par error (jaise 504) aaye to <a href="https://github.com/equitystockmarket555-blip/AIpro-516/releases" style="color:#0b2c1d;font-weight:800">Releases page</a> se file lo, ya thodi der baad dobara dabao.</p>
+    <p class="note">Windows me <b>Smart App Control</b> ya SmartScreen .exe ko roke to niche <b>Shortcut</b> wala tareeka use karo, install ki zarurat nahi.</p>
 
     <div class="sec" style="margin-top:22px">Shortcut <span>(install nahi hota to ye sabse aasan)</span></div>
     <div class="short">
@@ -309,9 +296,10 @@ a,button{-webkit-tap-highlight-color:transparent}
     var el = e.target && e.target.closest ? e.target.closest(PRESS_SEL) : null;
     if (el) holdPress(el, 220);
   }, { passive: true });
-  // On website cards & download links, let user clearly see the button sink DOWN for 140ms before opening
+  // On website cards, let user clearly see the button sink DOWN for 140ms before opening.
+  // Keep a.app download links native (no preventDefault) so Chrome/Edge downloads start smoothly.
   document.addEventListener('click', function (e) {
-    var el = e.target && e.target.closest ? e.target.closest('a.site, a.app') : null;
+    var el = e.target && e.target.closest ? e.target.closest('a.site') : null;
     if (!el || !el.href) return;
     e.preventDefault();
     holdPress(el, 240);
@@ -401,20 +389,9 @@ a,button{-webkit-tap-highlight-color:transparent}
   }
 
   var dp = null;
-  var bWinApp = document.getElementById('a-win-app');
-  var sacPwa = document.getElementById('sac-pwa-btn');
-  var sacUrl = document.getElementById('sac-url-btn');
-  function markInstallReady() {
-    if (bWinApp) {
-      var sm = bWinApp.querySelector('small');
-      if (sm) sm.textContent = '1-Click App Install Ready (tap karo)';
-    }
-    if (sacPwa) sacPwa.textContent = '\u26A1 1-Click App Install Karein (Ready)';
-  }
   window.addEventListener('beforeinstallprompt', function (e) {
     e.preventDefault();
     dp = e;
-    markInstallReady();
   });
   window.addEventListener('appinstalled', function () {
     dp = null;
@@ -508,15 +485,12 @@ a,button{-webkit-tap-highlight-color:transparent}
   if (bIos) bIos.onclick = function () {
     renderSteps('<b>iPhone / iPad (Safari):</b><ol><li>Is page ko <b>Safari</b> browser me kholo (Chrome me nahi)</li><li>Neeche <b>Share</b> button (&#11014;&#65039;) dabao</li><li>Neeche scroll karke <b>Add to Home Screen</b> chuno</li><li>Upar <b>Add</b> dabao — full-screen app icon aa jaayega</li></ol>');
   };
-  if (bWinApp) bWinApp.onclick = triggerPwaInstall;
-  if (sacPwa) sacPwa.onclick = triggerPwaInstall;
   if (bMain) bMain.onclick = triggerPwaInstall;
   function downloadWinUrl() {
     save('AIpro516.url', '[InternetShortcut]\r\nURL=' + HUB + '\r\n', 'application/octet-stream');
-    renderSteps('<b>AIpro516.url</b> download ho gayi. Isse <b>Desktop</b> par rakho aur double-click karo (Smart App Control ise block nahi karta).');
+    renderSteps('<b>AIpro516.url</b> download ho gayi. Isse <b>Desktop</b> par rakho aur double-click karo. Download par warning aaye to <b>Keep</b> dabao.');
   }
   if (bUrl) bUrl.onclick = downloadWinUrl;
-  if (sacUrl) sacUrl.onclick = downloadWinUrl;
   if (bMac) bMac.onclick = function () {
     save('AIpro516.webloc', '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0"><dict><key>URL</key><string>' + HUB + '</string></dict></plist>\n', 'application/octet-stream');
     renderSteps('File download ho gayi. Use <b>Desktop</b> par rakho, double click karoge to AIPro@516 khulega.');
@@ -535,11 +509,7 @@ a,button{-webkit-tap-highlight-color:transparent}
   var ua = navigator.userAgent || '', id = '';
   if (/iphone|ipad|ipod/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1)) id = 'a-ios';
   else if (/android/i.test(ua)) id = 'a-android';
-  else if (/windows/i.test(ua)) {
-    id = 'a-win-app';
-    var sacBox = document.getElementById('sac-box');
-    if (sacBox) sacBox.className += ' on';
-  }
+  else if (/windows/i.test(ua)) id = 'a-windows';
   var el = id && document.getElementById(id);
   if (el) el.className += ' me';
   var browserMode = false;
