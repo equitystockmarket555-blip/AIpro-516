@@ -1,0 +1,2369 @@
+name: AIpro516 Apps
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/**'
+
+permissions:
+  contents: write
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: SDK licenses accept karo
+        run: yes | sdkmanager --licenses > /dev/null 2>&1 || true
+
+      - uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: 8.4
+
+      - name: Project files banao
+        run: |
+          mkdir -p app/src/main/java/com/aipro/app app/src/main/res/values
+
+          cat > settings.gradle <<'EOF'
+          pluginManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+          }
+          dependencyResolutionManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
+          rootProject.name = "AIPro"
+          include ':app'
+          EOF
+
+          cat > build.gradle <<'EOF'
+          plugins {
+              id 'com.android.application' version '8.1.4' apply false
+          }
+          EOF
+
+          cat > app/build.gradle <<'EOF'
+          plugins {
+              id 'com.android.application'
+          }
+          android {
+              namespace 'com.aipro.app'
+              compileSdk 34
+              defaultConfig {
+                  applicationId "com.aipro.menu"
+                  minSdk 21
+                  targetSdk 34
+                  versionCode 1
+                  versionName "1.0"
+              }
+              signingConfigs {
+                  release {
+                      storeFile file('aipro-release.p12')
+                      storePassword 'aipro516release'
+                      keyAlias 'aipro516'
+                      keyPassword 'aipro516release'
+                      storeType 'PKCS12'
+                  }
+              }
+              buildTypes {
+                  release {
+                      signingConfig signingConfigs.release
+                      minifyEnabled false
+                      shrinkResources false
+                  }
+              }
+              compileOptions {
+                  sourceCompatibility JavaVersion.VERSION_17
+                  targetCompatibility JavaVersion.VERSION_17
+              }
+          }
+          EOF
+
+          cat > app/src/main/AndroidManifest.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <uses-permission android:name="android.permission.INTERNET" />
+              <application
+                  android:label="AIPro@516"
+                  android:icon="@mipmap/ic_launcher"
+                  android:roundIcon="@mipmap/ic_launcher"
+                  android:usesCleartextTraffic="false"
+                  android:theme="@android:style/Theme.Material.Light.NoActionBar">
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true"
+                      android:launchMode="singleTask"
+                      android:configChanges="orientation|screenSize|keyboardHidden">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                      <intent-filter>
+                          <action android:name="android.intent.action.VIEW" />
+                          <category android:name="android.intent.category.DEFAULT" />
+                          <category android:name="android.intent.category.BROWSABLE" />
+                          <data android:scheme="aipro" android:host="open" />
+                      </intent-filter>
+                  </activity>
+              </application>
+          </manifest>
+          EOF
+
+          cat > app/src/main/java/com/aipro/app/MainActivity.java <<'EOF'
+          package com.aipro.app;
+
+          import android.app.Activity;
+          import android.app.AlertDialog;
+          import android.content.DialogInterface;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.content.pm.PackageInfo;
+          import android.content.res.Configuration;
+          import android.graphics.Color;
+          import android.graphics.Typeface;
+          import android.graphics.drawable.GradientDrawable;
+          import android.graphics.drawable.LayerDrawable;
+          import android.net.Uri;
+          import android.os.Build;
+          import android.os.Bundle;
+          import android.os.Handler;
+          import android.os.Looper;
+          import android.text.SpannableString;
+          import android.text.Spanned;
+          import android.text.style.RelativeSizeSpan;
+          import android.view.Gravity;
+          import android.view.MotionEvent;
+          import android.view.View;
+          import android.view.ViewGroup;
+          import android.webkit.CookieManager;
+          import android.webkit.WebChromeClient;
+          import android.webkit.WebResourceError;
+          import android.webkit.WebResourceRequest;
+          import android.webkit.WebSettings;
+          import android.webkit.WebView;
+          import android.webkit.WebViewClient;
+          import android.widget.Button;
+          import android.widget.FrameLayout;
+          import android.widget.HorizontalScrollView;
+          import android.widget.ImageView;
+          import android.widget.LinearLayout;
+          import android.widget.ProgressBar;
+          import android.widget.ScrollView;
+          import android.widget.TextView;
+          import android.widget.Toast;
+
+          import java.io.BufferedReader;
+          import java.io.InputStreamReader;
+          import java.net.HttpURLConnection;
+          import java.net.URL;
+          import java.util.regex.Matcher;
+          import java.util.regex.Pattern;
+
+          public class MainActivity extends Activity {
+
+              // ===== BADE CARD KE NAAM (Home par, index.html jaisa) =====
+              private static final String[] NAMES = {
+                  "Indices & Commodity_Option_Chain@516",
+                  "Equity Stock Market"
+              };
+              private static final String[] SUBTITLES = {
+                  "With Paper Trading & Premium Stocks \u2022 Option Chain, AI Plan, ESM, Auto Profit, Trailing SL, News & Admin",
+                  "Smart Market Scanner \u2022 Live Quotes, Sector Analysis & Technical Signals"
+              };
+              private static final String[] ICONS = {
+                  "\uD83D\uDCCA",
+                  "\uD83D\uDD0D"
+              };
+
+              // ===== UPAR HEADER KE CHHOTE NAAM =====
+              private static final String[] TABS = {
+                  "Indices & Commodity Option",
+                  "Equity Stock Market"
+              };
+
+              // ===== LINKS =====
+              private static final String[] URLS = {
+                  "https://script.google.com/macros/s/AKfycbyLDl33-CkAx7nrV0K9zxLAIJw-_a0akxC7u3A5wNZ6yTvjNuBG71jngwklqrPCY8w1/exec",
+                  "https://script.google.com/macros/s/AKfycbwq9ELX78KthTfHm7HBSQnqBV_W8OWV57mYBetJrxThMxd8wHq4zBi2zk3oE49IBJF4hQ/exec"
+              };
+
+              private static final int[] COLORS = {0xFF1F5FA8, 0xFF0E7C86};
+
+              // ===== NAYE VERSION KI JAANCH =====
+              private static final String HUB_URL = "https://equitystockmarket555-blip.github.io/AIpro-516/";
+              private static final String APK_URL = "https://github.com/equitystockmarket555-blip/AIpro-516/releases/latest/download/AIpro516.apk";
+              private static final String VERSION_URL = "https://github.com/equitystockmarket555-blip/AIpro-516/releases/latest/download/version.json";
+
+              private final FrameLayout[] webHosts = new FrameLayout[2];
+              private final WebView[] webs = new WebView[2];
+              private final LinearLayout[] loaders = new LinearLayout[2];
+              private final ProgressBar[] spinners = new ProgressBar[2];
+              private final TextView[] loadTitles = new TextView[2];
+              private final TextView[] loadSubs = new TextView[2];
+              private final Button[] retryBtns = new Button[2];
+              private final boolean[] webLoading = new boolean[2];
+              private final boolean[] webError = new boolean[2];
+              private final int[] webLoadGen = new int[2];
+              private final Handler uiHandler = new Handler(Looper.getMainLooper());
+              private final TextView[] tabViews = new TextView[3];   // 0 = Home, 1..2 = websites
+              private FrameLayout content;
+              private FrameLayout home;
+              private ProgressBar bar;
+              private int cur = -1;                                  // -1 = Home, 0..1 = website
+              private boolean dark;
+              private int bgColor, titleColor, discColor, mutedColor, lineColor, headerColor;
+              private long lastUpdateCheckAt = 0L;
+              private int dismissedUpdateVer = 0;
+              private boolean updatePopupOpen = false;
+
+              private int dp(int v) {
+                  return (int) (v * getResources().getDisplayMetrics().density);
+              }
+
+              @Override
+              protected void onCreate(Bundle b) {
+                  super.onCreate(b);
+                  final int MATCH = ViewGroup.LayoutParams.MATCH_PARENT;
+                  final int WRAP = ViewGroup.LayoutParams.WRAP_CONTENT;
+
+                  dark = false;
+                  bgColor = 0xFFEDF2F8;
+                  titleColor = 0xFF0F2433;
+                  discColor = 0xFF785200;
+                  mutedColor = 0xFF3A5266;
+                  lineColor = 0xFFC5D0DE;
+                  headerColor = 0xFFEDF2F8;
+
+                  LinearLayout root = new LinearLayout(this);
+                  root.setOrientation(LinearLayout.VERTICAL);
+                  root.setBackgroundColor(bgColor);
+
+                  // ---- upar header: Home + 2 website tab ----
+                  HorizontalScrollView hs = new HorizontalScrollView(this);
+                  hs.setBackgroundColor(headerColor);
+                  hs.setHorizontalScrollBarEnabled(false);
+                  hs.setClipToPadding(false);
+                  hs.setClipChildren(false);
+                  LinearLayout row = new LinearLayout(this);
+                  row.setOrientation(LinearLayout.HORIZONTAL);
+                  row.setClipToPadding(false);
+                  row.setClipChildren(false);
+                  row.setPadding(dp(10), dp(9), dp(10), dp(12));
+                  for (int i = 0; i < tabViews.length; i++) {
+                      final int idx = i - 1;
+                      final int tabPos = i;
+                      final TextView t = new TextView(this);
+                      t.setText(i == 0 ? "\uD83C\uDFE0 Home" : TABS[i - 1]);
+                      t.setTextSize(13);
+                      t.setTypeface(Typeface.DEFAULT_BOLD);
+                      t.setGravity(Gravity.CENTER);
+                      t.setPadding(dp(15), dp(8), dp(15), dp(9));
+                      t.setShadowLayer(1f, 0f, 1.2f, 0xE6FFFFFF);
+                      t.setOnTouchListener(new View.OnTouchListener() {
+                          @Override
+                          public boolean onTouch(View v, MotionEvent ev) {
+                              int a = ev.getAction();
+                              if (a == MotionEvent.ACTION_DOWN) {
+                                  applyTabEmbossed(tabPos, true);
+                                  v.animate().scaleX(0.95f).scaleY(0.95f).translationY(dp(4)).setDuration(28).start();
+                                  if (Build.VERSION.SDK_INT >= 21) v.setElevation(dp(1));
+                              } else if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL) {
+                                  v.postDelayed(new Runnable() {
+                                      @Override
+                                      public void run() {
+                                          t.animate().scaleX(1f).scaleY(1f).translationY(0f).setDuration(95).start();
+                                          refreshTabs();
+                                      }
+                                  }, 135);
+                              }
+                              return false;
+                          }
+                      });
+                      t.setOnClickListener(new View.OnClickListener() {
+                          @Override
+                          public void onClick(View v) {
+                              v.postDelayed(new Runnable() {
+                                  @Override
+                                  public void run() {
+                                      select(idx);
+                                  }
+                              }, 125);
+                          }
+                      });
+                      LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(WRAP, WRAP);
+                      lp.rightMargin = dp(8);
+                      row.addView(t, lp);
+                      tabViews[i] = t;
+                  }
+                  hs.addView(row, new ViewGroup.LayoutParams(WRAP, WRAP));
+                  LinearLayout headRow = new LinearLayout(this);
+                  headRow.setOrientation(LinearLayout.HORIZONTAL);
+                  headRow.setBackgroundColor(headerColor);
+                  headRow.setClipToPadding(false);
+                  headRow.setClipChildren(false);
+                  headRow.setGravity(Gravity.CENTER_VERTICAL);
+                  headRow.addView(hs, new LinearLayout.LayoutParams(MATCH, WRAP));
+                  root.addView(headRow, new LinearLayout.LayoutParams(MATCH, WRAP));
+
+                  View headLine = new View(this);
+                  headLine.setBackgroundColor(0xFFD2DCE8);
+                  root.addView(headLine, new LinearLayout.LayoutParams(MATCH, dp(1)));
+
+                  bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+                  bar.setVisibility(View.GONE);
+                  root.addView(bar, new LinearLayout.LayoutParams(MATCH, dp(3)));
+
+                  content = new FrameLayout(this);
+                  root.addView(content, new LinearLayout.LayoutParams(MATCH, 0, 1f));
+
+                  buildHome();
+                  content.addView(home, new FrameLayout.LayoutParams(MATCH, MATCH));
+
+                  setContentView(root);
+                  select(-1);
+                  handleIntent(getIntent());
+
+                  // Background preload: Home turant khule, dono website piche se taiyar ho jayein
+                  uiHandler.postDelayed(new Runnable() {
+                      @Override
+                      public void run() {
+                          if (!isFinishing() && webs[0] == null) {
+                              createWeb(0, false);
+                          }
+                      }
+                  }, 1200L);
+                  uiHandler.postDelayed(new Runnable() {
+                      @Override
+                      public void run() {
+                          if (!isFinishing() && webs[1] == null) {
+                              createWeb(1, false);
+                          }
+                      }
+                  }, 2200L);
+              }
+
+              // ---- Home: embossed gold logo + 2 embossed glass website cards + disclaimer ----
+              private void buildHome() {
+                  final int MATCH = ViewGroup.LayoutParams.MATCH_PARENT;
+                  final int WRAP = ViewGroup.LayoutParams.WRAP_CONTENT;
+
+                  home = new FrameLayout(this);
+                  home.setBackgroundColor(0xFFEDF2F8);
+                  ImageView bgPic = new ImageView(this);
+                  bgPic.setImageResource(R.drawable.bg_home);
+                  bgPic.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                  home.addView(bgPic, new FrameLayout.LayoutParams(MATCH, MATCH));
+                  View shade = new View(this);
+                  shade.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xA8EDF2F8, 0x62EDF2F8, 0x98EDF2F8}));
+                  home.addView(shade, new FrameLayout.LayoutParams(MATCH, MATCH));
+                  ScrollView sv = new ScrollView(this);
+                  sv.setFillViewport(true);
+                  LinearLayout col = new LinearLayout(this);
+                  col.setOrientation(LinearLayout.VERTICAL);
+                  col.setGravity(Gravity.CENTER_HORIZONTAL);
+                  col.setPadding(dp(16), dp(22), dp(16), dp(28));
+
+                  // Deep Solid Antique Gold 3D Medallion Logo (pops boldly on pearl ivory)
+                  FrameLayout logoFrame = new FrameLayout(this);
+                  GradientDrawable outerRing = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{0xFFD6A332, 0xFF9E6C0E, 0xFF523202, 0xFFB88418, 0xFF351F00});
+                  outerRing.setShape(GradientDrawable.OVAL);
+                  outerRing.setStroke(dp(1), 0x99FFDE82);
+                  GradientDrawable innerGroove = new GradientDrawable();
+                  innerGroove.setShape(GradientDrawable.OVAL);
+                  innerGroove.setColor(0xFF0E0902);
+                  innerGroove.setStroke(dp(2), 0xCC000000);
+                  LayerDrawable medallion = new LayerDrawable(new GradientDrawable[]{outerRing, innerGroove});
+                  medallion.setLayerInset(1, dp(5), dp(5), dp(5), dp(5));
+                  logoFrame.setBackground(medallion);
+                  logoFrame.setPadding(dp(7), dp(7), dp(7), dp(7));
+                  if (Build.VERSION.SDK_INT >= 21) {
+                      logoFrame.setElevation(dp(14));
+                  }
+                  ImageView logo = new ImageView(this);
+                  logo.setImageResource(R.mipmap.ic_launcher);
+                  logoFrame.addView(logo, new FrameLayout.LayoutParams(MATCH, MATCH));
+                  col.addView(logoFrame, new LinearLayout.LayoutParams(dp(118), dp(118)));
+
+                  TextView title = new TextView(this);
+                  title.setText("AIPro@516");
+                  title.setTextColor(0xFF0F172A);
+                  title.setTextSize(26);
+                  title.setTypeface(Typeface.DEFAULT_BOLD);
+                  if (Build.VERSION.SDK_INT >= 21) {
+                      title.setLetterSpacing(-0.01f);
+                  }
+                  title.setPadding(dp(8), dp(2), dp(8), dp(2));
+                  title.setGravity(Gravity.CENTER);
+                  LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(WRAP, WRAP);
+                  tp.topMargin = dp(10);
+                  col.addView(title, tp);
+
+                  TextView subView = new TextView(this);
+                  subView.setText("Saari websites ek hi jagah");
+                  subView.setTextColor(0xFF1F384C);
+                  subView.setTextSize(12.5f);
+                  subView.setTypeface(Typeface.DEFAULT_BOLD);
+                  subView.setGravity(Gravity.CENTER);
+                  subView.setPadding(dp(16), dp(6), dp(16), dp(8));
+                  GradientDrawable subRim = new GradientDrawable();
+                  subRim.setCornerRadius(dp(20));
+                  subRim.setColor(0xFFAAB8C9);
+                  GradientDrawable subFace = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xFFFFFFFF, 0xFFF1F5FA, 0xFFE2E9F2});
+                  subFace.setCornerRadius(dp(20));
+                  subFace.setStroke(dp(1), Color.WHITE);
+                  LayerDrawable subBg = new LayerDrawable(new GradientDrawable[]{subRim, subFace});
+                  subBg.setLayerInset(1, 0, 0, 0, dp(3));
+                  subView.setBackground(subBg);
+                  LinearLayout.LayoutParams spLp = new LinearLayout.LayoutParams(WRAP, WRAP);
+                  spLp.topMargin = dp(8);
+                  spLp.bottomMargin = dp(24);
+                  col.addView(subView, spLp);
+
+                  TextView secView = new TextView(this);
+                  secView.setText("WEBSITES");
+                  secView.setTextColor(0xFF173245);
+                  secView.setTextSize(12);
+                  secView.setTypeface(Typeface.DEFAULT_BOLD);
+                  secView.setLetterSpacing(0.08f);
+                  secView.setGravity(Gravity.START);
+                  LinearLayout.LayoutParams secLp = new LinearLayout.LayoutParams(MATCH, WRAP);
+                  secLp.bottomMargin = dp(10);
+                  col.addView(secView, secLp);
+
+                  for (int i = 0; i < NAMES.length; i++) {
+                      final int idx = i;
+                      final LinearLayout card = new LinearLayout(this);
+                      card.setOrientation(LinearLayout.HORIZONTAL);
+                      card.setGravity(Gravity.CENTER_VERTICAL);
+                      card.setPadding(dp(12), dp(15), dp(15), dp(20));
+                      card.setClickable(true);
+                      card.setFocusable(true);
+                      GradientDrawable shadowRim = new GradientDrawable();
+                      shadowRim.setCornerRadius(dp(18));
+                      shadowRim.setColor(0xFFA2B1C4);
+                      GradientDrawable face = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xFFFFFFFF, 0xFFF3F6FB, 0xFFE2E9F2});
+                      face.setCornerRadius(dp(17));
+                      face.setStroke(dp(1), 0xFFD4DEEA);
+                      final LayerDrawable normalCard = new LayerDrawable(new GradientDrawable[]{shadowRim, face});
+                      normalCard.setLayerInset(1, 0, 0, 0, dp(6));
+
+                      GradientDrawable pressedFace = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xFFD9E3EE, 0xFFECF1F8});
+                      pressedFace.setCornerRadius(dp(17));
+                      pressedFace.setStroke(dp(2), 0xFF7D95B0);
+                      final LayerDrawable pressedCard = new LayerDrawable(new GradientDrawable[]{pressedFace});
+                      pressedCard.setLayerInset(0, 0, dp(5), 0, 0);
+
+                      card.setBackground(normalCard);
+                      if (Build.VERSION.SDK_INT >= 21) {
+                          card.setElevation(dp(8));
+                      }
+                      card.setOnTouchListener(new View.OnTouchListener() {
+                          @Override
+                          public boolean onTouch(View v, MotionEvent ev) {
+                              int a = ev.getAction();
+                              if (a == MotionEvent.ACTION_DOWN) {
+                                  v.setBackground(pressedCard);
+                                  v.animate().scaleX(0.965f).scaleY(0.965f).translationY(dp(5)).setDuration(30).start();
+                                  if (Build.VERSION.SDK_INT >= 21) v.setElevation(dp(1));
+                              } else if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL) {
+                                  v.postDelayed(new Runnable() {
+                                      @Override
+                                      public void run() {
+                                          card.setBackground(normalCard);
+                                          card.animate().scaleX(1f).scaleY(1f).translationY(0f).setDuration(110).start();
+                                          if (Build.VERSION.SDK_INT >= 21) card.setElevation(dp(8));
+                                      }
+                                  }, 140);
+                              }
+                              return false;
+                          }
+                      });
+                      card.setOnClickListener(new View.OnClickListener() {
+                          @Override
+                          public void onClick(View v) {
+                              v.postDelayed(new Runnable() {
+                                  @Override
+                                  public void run() {
+                                      select(idx);
+                                  }
+                              }, 135);
+                          }
+                      });
+
+                      View stripe = new View(this);
+                      GradientDrawable stripeBg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xFFFFE9A3, COLORS[i], COLORS[i]});
+                      stripeBg.setCornerRadius(dp(4));
+                      stripe.setBackground(stripeBg);
+                      LinearLayout.LayoutParams stLp = new LinearLayout.LayoutParams(dp(5), dp(48));
+                      stLp.rightMargin = dp(12);
+                      card.addView(stripe, stLp);
+
+                      TextView ico = new TextView(this);
+                      ico.setText(ICONS[i]);
+                      ico.setTextSize(21);
+                      ico.setGravity(Gravity.CENTER);
+                      GradientDrawable icoBg = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{0x33FFFFFF, COLORS[i], 0x44000000});
+                      icoBg.setCornerRadius(dp(13));
+                      icoBg.setStroke(dp(1), 0xAAFFFFFF);
+                      ico.setBackground(icoBg);
+                      if (Build.VERSION.SDK_INT >= 21) {
+                          ico.setElevation(dp(5));
+                      }
+                      card.addView(ico, new LinearLayout.LayoutParams(dp(46), dp(46)));
+
+                      LinearLayout tcol = new LinearLayout(this);
+                      tcol.setOrientation(LinearLayout.VERTICAL);
+                      TextView nm = new TextView(this);
+                      nm.setText(NAMES[i]);
+                      nm.setTextColor(0xFF0B2419);
+                      nm.setTextSize(14f);
+                      nm.setTypeface(Typeface.DEFAULT_BOLD);
+                      tcol.addView(nm, new LinearLayout.LayoutParams(MATCH, WRAP));
+
+                      TextView sb = new TextView(this);
+                      sb.setText(SUBTITLES[i]);
+                      sb.setTextColor(0xFF334E42);
+                      sb.setTextSize(11.8f);
+                      sb.setTypeface(Typeface.DEFAULT_BOLD);
+                      LinearLayout.LayoutParams sbLp = new LinearLayout.LayoutParams(MATCH, WRAP);
+                      sbLp.topMargin = dp(2);
+                      tcol.addView(sb, sbLp);
+
+                      LinearLayout.LayoutParams tcLp = new LinearLayout.LayoutParams(0, WRAP, 1f);
+                      tcLp.leftMargin = dp(13);
+                      tcLp.rightMargin = dp(10);
+                      card.addView(tcol, tcLp);
+
+                      TextView go = new TextView(this);
+                      go.setText("\u203A");
+                      go.setTextColor(0xFFFFD970);
+                      go.setTextSize(22);
+                      go.setTypeface(Typeface.DEFAULT_BOLD);
+                      go.setGravity(Gravity.CENTER);
+                      GradientDrawable goBg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xFF1A4B36, 0xFF0B2419});
+                      goBg.setShape(GradientDrawable.OVAL);
+                      goBg.setStroke(dp(1), 0xFFD4A635);
+                      go.setBackground(goBg);
+                      if (Build.VERSION.SDK_INT >= 21) {
+                          go.setElevation(dp(4));
+                      }
+                      card.addView(go, new LinearLayout.LayoutParams(dp(34), dp(34)));
+
+                      LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(MATCH, WRAP);
+                      if (i > 0) lp.topMargin = dp(14);
+                      col.addView(card, lp);
+                  }
+
+                  View discSep = new View(this);
+                  discSep.setBackgroundColor(0xFFC8D3E0);
+                  LinearLayout.LayoutParams sepLp = new LinearLayout.LayoutParams(MATCH, dp(1));
+                  sepLp.topMargin = dp(24);
+                  col.addView(discSep, sepLp);
+
+                  TextView disc = new TextView(this);
+                  disc.setText("\u26A0\uFE0F DISCLAIMER: Self-developed technical tool. Not SEBI registered. Signals are educational scores only. Trade at your own risk.");
+                  disc.setTextColor(0xFF785200);
+                  disc.setTextSize(11.5f);
+                  disc.setTypeface(Typeface.DEFAULT_BOLD);
+                  disc.setGravity(Gravity.CENTER);
+                  disc.setPadding(dp(12), dp(10), dp(12), dp(10));
+                  GradientDrawable discBg = new GradientDrawable();
+                  discBg.setCornerRadius(dp(12));
+                  discBg.setColor(0xDEFFFFFF);
+                  discBg.setStroke(dp(1), 0xFFCDD8E6);
+                  disc.setBackground(discBg);
+                  LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(MATCH, WRAP);
+                  dlp.topMargin = dp(12);
+                  col.addView(disc, dlp);
+
+                  sv.addView(col, new ViewGroup.LayoutParams(MATCH, WRAP));
+                  home.addView(sv, new FrameLayout.LayoutParams(MATCH, MATCH));
+              }
+
+              // ---- loading / error overlay updater ----
+              private void setSiteState(final int i, final boolean loading, final boolean error, final boolean showRetry, final String subMsg) {
+                  webLoading[i] = loading;
+                  webError[i] = error;
+                  if (loaders[i] == null) return;
+                  if (!loading && !error) {
+                      loaders[i].setVisibility(View.GONE);
+                      if (cur == i) bar.setVisibility(View.GONE);
+                      return;
+                  }
+                  loaders[i].setVisibility(View.VISIBLE);
+                  spinners[i].setVisibility(loading ? View.VISIBLE : View.GONE);
+                  loadTitles[i].setText(error ? "Page load nahi hua" : ("Loading " + TABS[i] + "..."));
+                  loadSubs[i].setText(subMsg);
+                  retryBtns[i].setVisibility((error || showRetry) ? View.VISIBLE : View.GONE);
+                  if (cur == i && !loading) bar.setVisibility(View.GONE);
+              }
+
+              private void startSiteLoad(final int i, final boolean reload) {
+                  webLoadGen[i]++;
+                  final int gen = webLoadGen[i];
+                  setSiteState(i, true, false, false, "Login dashboard taiyar ho raha hai...");
+                  if (cur == i) {
+                      bar.setProgress(10);
+                      bar.setVisibility(View.VISIBLE);
+                  }
+                  // 10 second se zyada lage to slow-net Retry button dikhao
+                  uiHandler.postDelayed(new Runnable() {
+                      @Override
+                      public void run() {
+                          if (!isFinishing() && webLoadGen[i] == gen && webLoading[i] && !webError[i]) {
+                              setSiteState(i, true, false, true, "Internet slow lag raha hai. Thoda intezaar karein ya Retry dabayein.");
+                          }
+                      }
+                  }, 10000L);
+                  if (webs[i] != null) {
+                      if (reload) webs[i].loadUrl(URLS[i]);
+                      else webs[i].loadUrl(URLS[i]);
+                  }
+              }
+
+              // ---- ek website ka WebView + Loading/Retry overlay (background preload support) ----
+              private WebView createWeb(final int i, final boolean showNow) {
+                  final int MATCH = ViewGroup.LayoutParams.MATCH_PARENT;
+                  final int WRAP = ViewGroup.LayoutParams.WRAP_CONTENT;
+
+                  FrameLayout host = new FrameLayout(this);
+                  host.setBackgroundColor(bgColor);
+                  host.setVisibility(showNow ? View.VISIBLE : View.GONE);
+
+                  WebView w = new WebView(this);
+                  w.setBackgroundColor(bgColor);
+                  w.setLayerType(View.LAYER_TYPE_HARDWARE, null);
+
+                  WebSettings s = w.getSettings();
+                  s.setJavaScriptEnabled(true);
+                  s.setDomStorageEnabled(true);
+                  s.setDatabaseEnabled(true);
+                  s.setCacheMode(WebSettings.LOAD_DEFAULT);
+                  s.setLoadWithOverviewMode(true);
+                  s.setUseWideViewPort(true);
+                  s.setSupportZoom(false);
+                  s.setMediaPlaybackRequiresUserGesture(false);
+                  CookieManager cm = CookieManager.getInstance();
+                  cm.setAcceptCookie(true);
+                  cm.setAcceptThirdPartyCookies(w, true);
+
+                  // Clean Loading / Error overlay (never blank screen!)
+                  LinearLayout ov = new LinearLayout(this);
+                  ov.setOrientation(LinearLayout.VERTICAL);
+                  ov.setGravity(Gravity.CENTER);
+                  ov.setBackgroundColor(bgColor);
+                  ov.setPadding(dp(28), dp(28), dp(28), dp(28));
+                  ov.setClickable(true);
+
+                  ProgressBar sp = new ProgressBar(this);
+                  LinearLayout.LayoutParams spLp = new LinearLayout.LayoutParams(dp(42), dp(42));
+                  spLp.bottomMargin = dp(16);
+                  ov.addView(sp, spLp);
+
+                  TextView lt = new TextView(this);
+                  lt.setText("Loading " + TABS[i] + "...");
+                  lt.setTextColor(titleColor);
+                  lt.setTextSize(16);
+                  lt.setTypeface(Typeface.DEFAULT_BOLD);
+                  lt.setGravity(Gravity.CENTER);
+                  ov.addView(lt, new LinearLayout.LayoutParams(WRAP, WRAP));
+
+                  TextView ls = new TextView(this);
+                  ls.setText("Login dashboard taiyar ho raha hai...");
+                  ls.setTextColor(mutedColor);
+                  ls.setTextSize(13);
+                  ls.setGravity(Gravity.CENTER);
+                  LinearLayout.LayoutParams lsLp = new LinearLayout.LayoutParams(WRAP, WRAP);
+                  lsLp.topMargin = dp(6);
+                  ov.addView(ls, lsLp);
+
+                  Button rb = new Button(this);
+                  rb.setText("Retry");
+                  rb.setAllCaps(false);
+                  rb.setTextColor(Color.WHITE);
+                  rb.setTextSize(14);
+                  rb.setTypeface(Typeface.DEFAULT_BOLD);
+                  rb.setPadding(dp(26), dp(10), dp(26), dp(10));
+                  GradientDrawable rbg = new GradientDrawable();
+                  rbg.setCornerRadius(dp(22));
+                  rbg.setColor(0xFF1F5FA8);
+                  rb.setBackground(rbg);
+                  rb.setVisibility(View.GONE);
+                  rb.setOnClickListener(new View.OnClickListener() {
+                      @Override
+                      public void onClick(View v) {
+                          startSiteLoad(i, true);
+                      }
+                  });
+                  LinearLayout.LayoutParams rbLp = new LinearLayout.LayoutParams(WRAP, WRAP);
+                  rbLp.topMargin = dp(18);
+                  ov.addView(rb, rbLp);
+
+                  loaders[i] = ov;
+                  spinners[i] = sp;
+                  loadTitles[i] = lt;
+                  loadSubs[i] = ls;
+                  retryBtns[i] = rb;
+
+                  w.setWebChromeClient(new WebChromeClient() {
+                      @Override
+                      public void onProgressChanged(WebView v, int p) {
+                          if (cur == i && webLoading[i]) {
+                              bar.setProgress(Math.max(10, p));
+                              bar.setVisibility(p >= 100 ? View.GONE : View.VISIBLE);
+                          }
+                      }
+                  });
+                  w.setWebViewClient(new WebViewClient() {
+                      @Override
+                      public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+                          Uri u = r.getUrl();
+                          String sc = u.getScheme();
+                          if (sc != null && !sc.equals("http") && !sc.equals("https")) {
+                              try {
+                                  startActivity(new Intent(Intent.ACTION_VIEW, u));
+                              } catch (Exception e) {
+                                  // koi app nahi mili
+                              }
+                              return true;
+                          }
+                          return false;
+                      }
+
+                      @Override
+                      public void onPageFinished(WebView v, String url) {
+                          super.onPageFinished(v, url);
+                          if (url == null || "about:blank".equals(url) || webError[i]) return;
+                          final int gen = webLoadGen[i];
+                          // Google Apps Script inner iframe ko paint karne ka chhota samay do
+                          uiHandler.postDelayed(new Runnable() {
+                              @Override
+                              public void run() {
+                                  if (!isFinishing() && webLoadGen[i] == gen && !webError[i]) {
+                                      setSiteState(i, false, false, false, "");
+                                  }
+                              }
+                          }, 450L);
+                      }
+
+                      @Override
+                      public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {
+                          super.onReceivedError(v, r, e);
+                          if (Build.VERSION.SDK_INT >= 21 && !r.isForMainFrame()) return;
+                          webLoadGen[i]++;
+                          setSiteState(i, false, true, true, "Internet connection check karein aur Retry dabayein.");
+                      }
+
+                      @Override
+                      @SuppressWarnings("deprecation")
+                      public void onReceivedError(WebView v, int errorCode, String description, String failingUrl) {
+                          if (Build.VERSION.SDK_INT >= 23) return;
+                          webLoadGen[i]++;
+                          setSiteState(i, false, true, true, "Internet connection check karein aur Retry dabayein.");
+                      }
+                  });
+
+                  host.addView(w, new FrameLayout.LayoutParams(MATCH, MATCH));
+                  host.addView(ov, new FrameLayout.LayoutParams(MATCH, MATCH));
+                  content.addView(host, new FrameLayout.LayoutParams(MATCH, MATCH));
+                  webHosts[i] = host;
+                  webs[i] = w;
+                  startSiteLoad(i, false);
+                  return w;
+              }
+
+              // i = -1 Home, 0..1 website
+              private void select(int i) {
+                  cur = i;
+                  home.setVisibility(i < 0 ? View.VISIBLE : View.GONE);
+                  for (int k = 0; k < webHosts.length; k++) {
+                      if (webHosts[k] != null) {
+                          webHosts[k].setVisibility(k == i ? View.VISIBLE : View.GONE);
+                      }
+                  }
+                  if (i >= 0) {
+                      if (webs[i] == null) {
+                          createWeb(i, true);
+                      } else {
+                          webHosts[i].setVisibility(View.VISIBLE);
+                      }
+                      bar.setVisibility(webLoading[i] ? View.VISIBLE : View.GONE);
+                  } else {
+                      bar.setVisibility(View.GONE);
+                  }
+                  refreshTabs();
+              }
+
+              private void applyTabEmbossed(int i, boolean pressed) {
+                  if (i < 0 || i >= tabViews.length || tabViews[i] == null) {
+                      return;
+                  }
+                  boolean on = (i - 1) == cur;
+                  GradientDrawable rim = new GradientDrawable();
+                  rim.setCornerRadius(dp(19));
+                  GradientDrawable face = new GradientDrawable(
+                      GradientDrawable.Orientation.TOP_BOTTOM,
+                      pressed
+                          ? new int[]{0xFFCDD8E6, 0xFFDFE7F0}
+                          : (on
+                              ? new int[]{0xFFD7E1ED, 0xFFEAEFF6}
+                              : new int[]{0xFFFFFFFF, 0xFFF1F5FA, 0xFFE0E8F2})
+                  );
+                  face.setCornerRadius(dp(19));
+                  if (pressed) {
+                      rim.setColor(0xFF8395AB);
+                      face.setStroke(dp(1), 0xFF8395AB);
+                      LayerDrawable ld = new LayerDrawable(new GradientDrawable[]{rim, face});
+                      ld.setLayerInset(1, 0, dp(4), 0, 0);
+                      tabViews[i].setBackground(ld);
+                      tabViews[i].setTextColor(0xFF0E2230);
+                      if (Build.VERSION.SDK_INT >= 21) tabViews[i].setElevation(dp(1));
+                  } else if (on) {
+                      // Blind-embossed recessed pearl-ice active tab matching #EDF2F8 page
+                      rim.setColor(0xFF8FA1B8);
+                      face.setStroke(dp(1), 0xFF8FA1B8);
+                      LayerDrawable ld = new LayerDrawable(new GradientDrawable[]{rim, face});
+                      ld.setLayerInset(1, 0, dp(3), 0, dp(1));
+                      tabViews[i].setBackground(ld);
+                      tabViews[i].setTextColor(0xFF0C1F2D);
+                      if (Build.VERSION.SDK_INT >= 21) tabViews[i].setElevation(dp(1));
+                  } else {
+                      // Raised 3D embossed pearl-ice tab matching #EDF2F8 header & websites
+                      rim.setColor(0xFF9EAEC2);
+                      face.setStroke(dp(1), 0xFFFFFFFF);
+                      LayerDrawable ld = new LayerDrawable(new GradientDrawable[]{rim, face});
+                      ld.setLayerInset(1, 0, 0, 0, dp(5));
+                      tabViews[i].setBackground(ld);
+                      tabViews[i].setTextColor(0xFF1A3142);
+                      if (Build.VERSION.SDK_INT >= 21) tabViews[i].setElevation(dp(7));
+                  }
+              }
+
+              private void refreshTabs() {
+                  for (int i = 0; i < tabViews.length; i++) {
+                      applyTabEmbossed(i, false);
+                  }
+              }
+
+              // hub se aaya link: aipro://open?site=0..1
+              private void handleIntent(Intent in) {
+                  if (in == null) return;
+                  Uri d = in.getData();
+                  if (d == null || !"aipro".equals(d.getScheme())) return;
+                  String s = d.getQueryParameter("site");
+                  try {
+                      int n = Integer.parseInt(s);
+                      if (n >= 0 && n < URLS.length) {
+                          select(n);
+                      }
+                  } catch (Exception e) {
+                      // galat link, ignore
+                  }
+              }
+
+              // ---- is app ka version number (build ke waqt lagta hai) ----
+              private int myVersion() {
+                  try {
+                      PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
+                      return Integer.parseInt(pi.versionName.trim());
+                  } catch (Exception e) {
+                      return 0;
+                  }
+              }
+
+              // ---- auto update check: har launch par check, naya version ho to seedha POP-UP ----
+              private void checkUpdate() {
+                  long now = System.currentTimeMillis();
+                  if (updatePopupOpen || now - lastUpdateCheckAt < 120000L) return;
+                  lastUpdateCheckAt = now;
+                  new Thread(new Runnable() {
+                      @Override
+                      public void run() {
+                          int remote = 0;
+                          try {
+                              HttpURLConnection c = (HttpURLConnection) new URL(VERSION_URL + "?t=" + System.currentTimeMillis()).openConnection();
+                              c.setConnectTimeout(8000);
+                              c.setReadTimeout(8000);
+                              BufferedReader r = new BufferedReader(new InputStreamReader(c.getInputStream()));
+                              StringBuilder sb = new StringBuilder();
+                              String line;
+                              while ((line = r.readLine()) != null) {
+                                  sb.append(line);
+                              }
+                              r.close();
+                              Matcher m = Pattern.compile("\"v\"\\s*:\\s*(\\d+)").matcher(sb.toString());
+                              if (m.find()) {
+                                  remote = Integer.parseInt(m.group(1));
+                              }
+                          } catch (Exception e) {
+                              return;
+                          }
+                          final int rv = remote;
+                          runOnUiThread(new Runnable() {
+                              @Override
+                              public void run() {
+                                  showUpdate(rv);
+                              }
+                          });
+                      }
+                  }).start();
+              }
+
+              // ---- naya version mila to POP-UP (button hatakar automatic pop-up) ----
+              private void showUpdate(final int rv) {
+                  if (isFinishing() || updatePopupOpen) return;
+                  if (rv <= myVersion() || dismissedUpdateVer == rv) return;
+                  updatePopupOpen = true;
+                  new AlertDialog.Builder(this)
+                          .setTitle("Naya Update Available")
+                          .setMessage("AIPro@516 ka naya version (v" + rv + ") taiyar hai. 'Update karo' dabao, APK download hoga, use kholkar Install dabao, purani app apne aap update ho jaayegi.")
+                          .setCancelable(true)
+                          .setOnDismissListener(new DialogInterface.OnDismissListener() {
+                              @Override
+                              public void onDismiss(DialogInterface d) {
+                                  updatePopupOpen = false;
+                              }
+                          })
+                          .setPositiveButton("Update karo", new DialogInterface.OnClickListener() {
+                              @Override
+                              public void onClick(DialogInterface d, int which) {
+                                  try {
+                                      startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(APK_URL)));
+                                  } catch (Exception e) {
+                                      // browser nahi mila
+                                  }
+                              }
+                          })
+                          .setNegativeButton("Baad me", new DialogInterface.OnClickListener() {
+                              @Override
+                              public void onClick(DialogInterface d, int which) {
+                                  dismissedUpdateVer = rv;
+                              }
+                          })
+                          .show();
+              }
+
+              @Override
+              protected void onResume() {
+                  super.onResume();
+                  checkUpdate();
+              }
+
+              @Override
+              protected void onNewIntent(Intent in) {
+                  super.onNewIntent(in);
+                  setIntent(in);
+                  handleIntent(in);
+              }
+
+              @Override
+              public void onBackPressed() {
+                  if (cur >= 0 && webs[cur] != null && webs[cur].canGoBack()) {
+                      webs[cur].goBack();
+                  } else if (cur >= 0) {
+                      select(-1);
+                  } else {
+                      super.onBackPressed();
+                  }
+              }
+          }
+          EOF
+
+      - name: Version number lagao
+        run: |
+          N=$(( ${{ github.run_number }} + 2000 ))
+          sed -i "s/versionCode 1/versionCode $N/; s/versionName \"1.0\"/versionName \"$N\"/" app/build.gradle
+          grep -n "versionCode\|versionName" app/build.gradle
+
+      - name: Logo banao
+        run: |
+          pip install pillow
+          cat > mkicon.py <<'EOF'
+          from PIL import Image
+          import os
+          src_path = "icon-512.png" if os.path.exists("icon-512.png") else ("icon.png" if os.path.exists("icon.png") else "icon-192.png")
+          src = Image.open(src_path).convert("RGBA")
+          for name, px in [("mdpi", 48), ("hdpi", 72), ("xhdpi", 96), ("xxhdpi", 144), ("xxxhdpi", 192)]:
+              p = os.path.join("app/src/main/res", "mipmap-" + name)
+              os.makedirs(p, exist_ok=True)
+              src.resize((px, px), Image.LANCZOS).save(os.path.join(p, "ic_launcher.png"))
+          EOF
+          python3 mkicon.py
+
+      - name: Home background lagao
+        run: |
+          mkdir -p app/src/main/res/drawable-nodpi
+          python3 - <<'PYEOF'
+          import re, base64
+          from PIL import Image
+          out = "app/src/main/res/drawable-nodpi/bg_home.jpg"
+          ok = False
+          try:
+              s = open("index.html", encoding="utf-8").read()
+              m = re.search(r"data:image/jpeg;base64,([A-Za-z0-9+/=]+)", s)
+              if m:
+                  open(out, "wb").write(base64.b64decode(m.group(1)))
+                  ok = True
+          except Exception as e:
+              print("photo nahi mili:", e)
+          if not ok:
+              Image.new("RGB", (720, 1280), (237, 242, 248)).save(out, "JPEG")
+              print("fallback off-white background use hua")
+          PYEOF
+
+      - name: Fixed release signing key lagao
+        run: |
+          echo "MIIJwgIBAzCCCYgGCSqGSIb3DQEHAaCCCXkEggl1MIIJcTCCBAcGCSqGSIb3DQEHBqCCA/gwggP0AgEAMIID7QYJKoZIhvcNAQcBMBwGCiqGSIb3DQEMAQMwDgQI3MfGAXkIRfsCAggAgIIDwEH3YstTBYZ1+g6uVZI7k3noFyayVGd/5eJoszRAELD/UplC94ffyk2FOuSfHTy42VgsxvMvg2ArBdbgi28uTA4R7uP3sEyohP+vKnt4iexqeoAa+wSCPS6Gx96f5vCO9q+U48Up2L6U7eeItxMwR61RskCP2qP8Gvbc0qH6curLr5gapewfOm0jpFR0CDUs1HBJ9vltUgdmxbIWt3RTvT+U5hVeXigUv9qNZeLmw725YMls6w/2di6EoGJ6Lt3EtT8fyIwToTJfGTJk74YHiJt+ExU8Wg3/w3bRSVJzoIJbGi+2f/yHSm46RSlHIsHvRx2oMuGznBQGJ5hgADjDHXBU2veqHcFgq/o13YqVMKMEln9KkS+bk8QrOV6fHMKybZgujTtDXmg+BAOMch8HzhJStiT3rLZSLMbcDwZ9t6TKGB68SnChcNZLRdvWDa6aw3cMWoscQfM7rIIjTzrUcJcl8JsLl8Dl7dsYystx2X/OT0uBJoaLxX4WY8HNRG22shuXN3PYA6N477yGlurDUxlDW+NRX3P6cDVyZ4V9LTgIhJcFtCWQonUoBGm8X8kNVW5Jaf+QS4iZn87YngsrD/YuSbfXg57fuOe3+YgWNjoOCiqQ28zn0Wk/wuZ0xpetS8U/vMHyY/QfwHTZfq/CZWE9DxeqaM5JwbeaFSbKaEeJ35Sx3FSm94/vTh2tRBY3QdWhPJfUFYauWarEX/43KFW8jTiGy/VnfnVmMw8Bi77uPSYu6j+D436TjfUwTNtHq65jiCgEFAaLdli0wsdnsEkgYxv3e10zNaO78d/mmIGT/e660xWchuKKcfS+97OQLcp37+irIpdD3Y0pM0nIhGZ6ui0Yy+QFxjUaWHUlYu6Fvb8IS6XA6BBqYToErqR/MtIkb5xXqRAaCsswqcnl3chiidNwrTpFsqyYkZYoM347ngYiHdXuzf+8P6JZH5xWE7wAdjJJGmFWTKifNYsd//xOHz4F4UycfsCEDhp3A9nsDycE50WnO0SMkVnR5XWGFRBT3nyGAG2YQ9pXwQ7HAOEvBnBzQzYXTjhWHOuMqXJjztTY7+tVp5M9vVZtf1w2uRfe1bdEMW0/kM1g8pmN9WOOsVUTmlVGwo2vWF3AgzoIlZ4gADhIjnAg1msKXa8ptFOJ0IkQ8yi9dZfsgKxDUslhYqs/Vfg+kNHAn7I4AEzLqJ6kjzdlKTJDVr+32sJ6V3vG/qPlS8ucPIIEWlW0xbkki13XvjaUBuoLpYwYzkVaJJPj4wAfBG/ka9e5r8Lk5DCCBWIGCSqGSIb3DQEHAaCCBVMEggVPMIIFSzCCBUcGCyqGSIb3DQEMCgECoIIE7jCCBOowHAYKKoZIhvcNAQwBAzAOBAjA8TII1/fYIAICCAAEggTIlaSZUOZ2bI9qIY5OLgTcYwnM5kGAx8K5o9cnDZaZ5oXR9Hs9vhCDkGmjSK/IjUBm88BRkoOXWqsrR8C7rVKntbn0QDxsCikAywk4Yi3nH3y0SZ1o3xgjQtnMsPG65zCgm1qjcBaziw/tjAqOq8U9I/9q4PjwCvQ8u3NnCG0FuJnoK3Wrv90VDi4gz49Brppqv7meu9KeuNv1I7M458Gd7rNZdhUnx3/HSMiRCWt4vX/lNqxV3/zb6KVXIXXILPUooXm7f4cC2xp8zQHmCOPFMO8RjGRO5mxqhI97YTbpittkBmAKTd2VZWgz5yMNH2gYI1O+UhuCm7YKf8AQLGZYrut91w5RH0CCP/PaDtC3S4BLlzECMjhwtOPpqzs/aMDF9uHDFOSt1HJbENxwzmaJl87GTELV6cHHeuR5bjcq1NHCCzQ0D9axMPsAeOiRz63RK6xEf5Quer0WOLXaSP0jrTA/DfyggJTWS3PM1k0nb3Ga1/+O9wv8rS7HqVOjAJGyHmIN2CvNKGnVdOYvjjVrDjkKaxfF7Tu6tQ5eIPwuhqFjZVef7tiDS9XcaSBZZ2XU10TUAoDnI257EDXhILSYHxmpR0kR7hw/efdW1mBiWzx+cTIUkxNMcVK5KvzXGbdv0h25iiRa01HFT2Cq7V+VnFIWqtRtAv9yPB82Q8Vd0PE4kqVBrVCf0jRxa6jpK84GVhFBDvrraoAwCUYoRtorYyD4tktREE7WOsv9tAslwzsKACvX4wv9A6QBdvklyVvY+3sddy8lcALf+Ucnjg6zg7SdOLjfGjlGEZHfeJaPAopBNuWqYTpUnM8wRy3nQlPVR52qgL/OR5dgQPxEcf+zEOYulTYpyLu8/fs8pMPnc/oh0lJ6aqKvLkN+JFLX0Ksi3KVbqc5xsJjv5xCdemeAj7NmLaq+9/Rcsz/C4b/C2nv9FuUUpBPtT3An0/7W3KBDnopei/3m3yvLtjFpWvHvS1c5udcuCx7O+NY84R3qCLAdrg9nWzM5YkjcfxHnl4eQ8LMoZIM0VWLuOsuang/6hmR5RFMa9EgGttb/mLKWk05t+ine8Fy9Mqzx9wW/0YBK7vHGD5oV2haczs4kMHonzNOJI7Fs+fBPxMcU4x1llp+oC/47sIyUtfO0tA47e0IOhHNXEQuFKF1VlULVPq5pw5C9mFaWGmnuT8iXgkz1kZnE/qiQ9y13dxS6yjePkBsdl5wItb0iWcE92m7Sw6L3pLG6n3WsJ6ZS7vzXloWcs0OE2YyNxyg1jYDnSyMuBwIE9vnhX0BPXaFxlbV0ER9c6xouy6wwyAX0AMBsIDl1Knaw5qG9w/C+7bnlU9lOz0Odo7U7MjldRxvRkiWFVrsNE4wF1OE62tB+lAzKjUqPdwNKTh1VDUqKmWLBuapGEjl1uu+/JQDYsc9NyEVVmlDM14N/d7bSRFfhc8MjS5a5yb2+NC3NTHI6GDd+kn0tEh5jEsglNhjLIz9pkLzWqkm6p5PFc4fJjqOXKXcB3oqSkjAe119+0Ex9XKSPpbJ4Xxg5iqH67P+Vc6OPfWwOHLQNsdR3IUvwqy9W6VzVUqMpLNurjYIV2eT3bnqRZsEZyOOgHwfeoqA7BIFGDkXkwdhfxnT/NHkm09FBMUYwHwYJKoZIhvcNAQkUMRIeEABhAGkAcAByAG8ANQAxADYwIwYJKoZIhvcNAQkVMRYEFLhLF+cdEVBawPpdjW/eMBQqYIqDMDEwITAJBgUrDgMCGgUABBRU2hZRzV5FeQm09oWclDMHZJDe5AQIRElj/fpsA+QCAggA" | base64 -d > app/aipro-release.p12
+          keytool -list -storetype PKCS12 -keystore app/aipro-release.p12 -storepass aipro516release
+
+      - name: Release APK build karo
+        run: gradle assembleRelease --no-daemon
+
+      - name: APK verify aur copy karo
+        run: |
+          mkdir -p out
+          APK_SRC="$(find app/build/outputs/apk/release -maxdepth 1 -name '*.apk' | head -n 1)"
+          test -n "$APK_SRC"
+          cp "$APK_SRC" out/AIpro516.apk
+          APKSIGNER="$(ls -1 "$ANDROID_HOME"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -n 1)"
+          if [ -n "$APKSIGNER" ]; then
+            "$APKSIGNER" verify --print-certs out/AIpro516.apk
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: out
+          if-no-files-found: error
+
+  desktop:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: WebView2 SDK aur Icon tayar karo
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path desk/lib, desk/dist | Out-Null
+          Copy-Item index.html desk/index.html -Force
+
+          # Official Microsoft.Web.WebView2 NuGet package (~0.8 MB DLLs, no Electron!)
+          $wvVer = "1.0.2903.40"
+          $nupkg = "desk/wv2.zip"
+          Invoke-WebRequest -Uri "https://api.nuget.org/v3-flatcontainer/microsoft.web.webview2/$wvVer/microsoft.web.webview2.$wvVer.nupkg" -OutFile $nupkg
+          Expand-Archive -Path $nupkg -DestinationPath desk/wv2 -Force
+          Copy-Item desk/wv2/lib/net462/Microsoft.Web.WebView2.Core.dll desk/lib/ -Force
+          Copy-Item desk/wv2/lib/net462/Microsoft.Web.WebView2.WinForms.dll desk/lib/ -Force
+          Copy-Item desk/wv2/runtimes/win-x64/native/WebView2Loader.dll desk/lib/ -Force
+          Remove-Item $nupkg, desk/wv2 -Recurse -Force
+
+          # Multi-size Windows .ico from icon-512.png / icon.png / icon-192.png
+          python -m pip install --quiet pillow
+          @'
+          import os
+          from PIL import Image
+          src_path = "icon-512.png" if os.path.exists("icon-512.png") else ("icon.png" if os.path.exists("icon.png") else "icon-192.png")
+          img = Image.open(src_path).convert("RGBA")
+          img.save("desk/app.ico", format="ICO", sizes=[(16,16),(24,24),(32,32),(48,48),(64,64),(128,128),(256,256)])
+          print("icon ready:", os.path.getsize("desk/app.ico"), "bytes")
+          '@ | python -
+
+      - name: Windows WebView2 app source likho
+        shell: pwsh
+        env:
+          RUN: ${{ github.run_number }}
+        run: |
+          $appVer = [int]$env:RUN + 2000
+          $cs = @'
+          using System;
+          using System.Diagnostics;
+          using System.Drawing;
+          using System.Drawing.Drawing2D;
+          using System.IO;
+          using System.Net;
+          using System.Reflection;
+          using System.Runtime.InteropServices;
+          using System.Text.RegularExpressions;
+          using System.Threading;
+          using System.Threading.Tasks;
+          using System.Windows.Forms;
+          using Microsoft.Win32;
+          using Microsoft.Web.WebView2.Core;
+          using Microsoft.Web.WebView2.WinForms;
+
+          [assembly: AssemblyTitle("AIPro@516")]
+          [assembly: AssemblyDescription("AIPro@516 Desktop App")]
+          [assembly: AssemblyCompany("AIPro@516")]
+          [assembly: AssemblyProduct("AIPro@516")]
+          [assembly: AssemblyVersion("1.0.0.__APP_VER__")]
+          [assembly: AssemblyFileVersion("1.0.0.__APP_VER__")]
+
+          namespace AIPro516
+          {
+              static class Native
+              {
+                  public const int HWND_BROADCAST = 0xFFFF;
+                  public static readonly int WM_ACTIVATE_APP = RegisterWindowMessage("AIPro516_ACTIVATE_INSTANCE");
+
+                  [DllImport("user32.dll", CharSet = CharSet.Auto)]
+                  public static extern int RegisterWindowMessage(string msg);
+
+                  [DllImport("user32.dll")]
+                  public static extern bool PostMessage(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
+
+                  [DllImport("user32.dll")]
+                  public static extern bool SetProcessDPIAware();
+
+                  [DllImport("dwmapi.dll")]
+                  public static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int val, int size);
+
+                  public static void ApplyTitleBarDarkMode(IntPtr hwnd, bool dark)
+                  {
+                      try
+                      {
+                          int useDark = dark ? 1 : 0;
+                          int hr = DwmSetWindowAttribute(hwnd, 20, ref useDark, sizeof(int));
+                          if (hr != 0) DwmSetWindowAttribute(hwnd, 19, ref useDark, sizeof(int));
+                      }
+                      catch { }
+                  }
+
+                  public static bool IsSystemDark()
+                  {
+                      try
+                      {
+                          using (RegistryKey k = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize"))
+                          {
+                              if (k != null)
+                              {
+                                  object v = k.GetValue("AppsUseLightTheme");
+                                  if (v is int) return ((int)v) == 0;
+                              }
+                          }
+                      }
+                      catch { }
+                      return false;
+                  }
+              }
+
+              class TabButton : Control
+              {
+                  public bool Active;
+                  public bool IsHovered;
+                  public bool IsPressed;
+                  public bool ShowHomeIcon;
+                  public bool DarkMode;
+
+                  public TabButton()
+                  {
+                      SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
+                      Cursor = Cursors.Hand;
+                  }
+
+                  protected override void OnMouseEnter(EventArgs e) { IsHovered = true; Invalidate(); base.OnMouseEnter(e); }
+                  protected override void OnMouseLeave(EventArgs e) { IsHovered = false; IsPressed = false; Invalidate(); base.OnMouseLeave(e); }
+                  protected override void OnMouseDown(MouseEventArgs e) { if (e.Button == MouseButtons.Left) { IsPressed = true; Invalidate(); } base.OnMouseDown(e); }
+                  protected override void OnMouseUp(MouseEventArgs e) { IsPressed = false; Invalidate(); base.OnMouseUp(e); }
+
+                  private static GraphicsPath RoundRect(Rectangle r, int radius)
+                  {
+                      GraphicsPath p = new GraphicsPath();
+                      int d = radius * 2;
+                      if (d > r.Height) d = r.Height;
+                      if (d > r.Width) d = r.Width;
+                      p.AddArc(r.X, r.Y, d, d, 180, 90);
+                      p.AddArc(r.Right - d, r.Y, d, d, 270, 90);
+                      p.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
+                      p.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
+                      p.CloseFigure();
+                      return p;
+                  }
+
+                  protected override void OnPaint(PaintEventArgs e)
+                  {
+                      Graphics g = e.Graphics;
+                      g.SmoothingMode = SmoothingMode.AntiAlias;
+                      g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
+
+                      Color bgTop, bgBot, border, textColor;
+                      if (DarkMode)
+                      {
+                          if (Active || IsPressed)
+                          {
+                              bgTop = Color.FromArgb(20, 42, 74);
+                              bgBot = Color.FromArgb(28, 56, 94);
+                              border = Color.FromArgb(88, 152, 232);
+                              textColor = Color.FromArgb(238, 245, 255);
+                          }
+                          else if (IsHovered)
+                          {
+                              bgTop = Color.FromArgb(30, 42, 60);
+                              bgBot = Color.FromArgb(22, 32, 46);
+                              border = Color.FromArgb(68, 92, 122);
+                              textColor = Color.FromArgb(226, 236, 248);
+                          }
+                          else
+                          {
+                              bgTop = Color.FromArgb(25, 35, 50);
+                              bgBot = Color.FromArgb(18, 26, 38);
+                              border = Color.FromArgb(46, 62, 84);
+                              textColor = Color.FromArgb(186, 202, 224);
+                          }
+                      }
+                      else
+                      {
+                          if (Active || IsPressed)
+                          {
+                              bgTop = Color.FromArgb(215, 225, 237);
+                              bgBot = Color.FromArgb(234, 239, 246);
+                              border = Color.FromArgb(132, 152, 178);
+                              textColor = Color.FromArgb(12, 31, 45);
+                          }
+                          else if (IsHovered)
+                          {
+                              bgTop = Color.FromArgb(255, 255, 255);
+                              bgBot = Color.FromArgb(232, 239, 248);
+                              border = Color.FromArgb(182, 198, 218);
+                              textColor = Color.FromArgb(14, 34, 48);
+                          }
+                          else
+                          {
+                              bgTop = Color.FromArgb(255, 255, 255);
+                              bgBot = Color.FromArgb(226, 234, 244);
+                              border = Color.FromArgb(192, 206, 222);
+                              textColor = Color.FromArgb(26, 49, 66);
+                          }
+                      }
+
+                      int yOff = (IsPressed && !Active) ? 1 : 0;
+                      Rectangle rect = new Rectangle(1, 2 + yOff, Width - 3, Height - 5);
+                      using (GraphicsPath path = RoundRect(rect, rect.Height / 2))
+                      using (LinearGradientBrush br = new LinearGradientBrush(rect, bgTop, bgBot, LinearGradientMode.Vertical))
+                      using (Pen pen = new Pen(border, Active ? 1.4f : 1.0f))
+                      {
+                          g.FillPath(br, path);
+                          g.DrawPath(pen, path);
+                      }
+
+                      int padX = Math.Max(12, (int)(Height * 0.42f));
+                      int textLeft = padX;
+                      if (ShowHomeIcon)
+                      {
+                          int s = Math.Max(13, Height / 2 - 5);
+                          int ix = padX;
+                          int iy = rect.Top + (rect.Height - s) / 2;
+                          using (Pen ip = new Pen(textColor, 1.8f))
+                          {
+                              ip.StartCap = LineCap.Round;
+                              ip.EndCap = LineCap.Round;
+                              ip.LineJoin = LineJoin.Round;
+                              Point[] roof = new Point[] {
+                                  new Point(ix, iy + s / 2),
+                                  new Point(ix + s / 2, iy + 1),
+                                  new Point(ix + s, iy + s / 2)
+                              };
+                              g.DrawLines(ip, roof);
+                              g.DrawLines(ip, new Point[] {
+                                  new Point(ix + 2, iy + s / 2),
+                                  new Point(ix + 2, iy + s - 1),
+                                  new Point(ix + s - 2, iy + s - 1),
+                                  new Point(ix + s - 2, iy + s / 2)
+                              });
+                          }
+                          textLeft += s + 7;
+                      }
+
+                      Rectangle textRect = new Rectangle(textLeft, rect.Top, Width - textLeft - padX + 4, rect.Height);
+                      TextRenderer.DrawText(g, Text, Font, textRect, textColor,
+                          TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis);
+                  }
+
+                  public int MeasurePreferredWidth(int height)
+                  {
+                      int padX = Math.Max(12, (int)(height * 0.42f));
+                      Size sz = TextRenderer.MeasureText(Text, Font, new Size(600, height), TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix);
+                      int iconW = ShowHomeIcon ? (Math.Max(13, height / 2 - 5) + 7) : 0;
+                      return padX + iconW + sz.Width + padX + 4;
+                  }
+              }
+
+              class IconButton : Control
+              {
+                  public bool IsReload;
+                  public bool IsHovered;
+                  public bool IsPressed;
+                  public bool DarkMode;
+
+                  public IconButton()
+                  {
+                      SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
+                      Cursor = Cursors.Hand;
+                  }
+
+                  protected override void OnMouseEnter(EventArgs e) { IsHovered = true; Invalidate(); base.OnMouseEnter(e); }
+                  protected override void OnMouseLeave(EventArgs e) { IsHovered = false; IsPressed = false; Invalidate(); base.OnMouseLeave(e); }
+                  protected override void OnMouseDown(MouseEventArgs e) { if (e.Button == MouseButtons.Left) { IsPressed = true; Invalidate(); } base.OnMouseDown(e); }
+                  protected override void OnMouseUp(MouseEventArgs e) { IsPressed = false; Invalidate(); base.OnMouseUp(e); }
+
+                  protected override void OnPaint(PaintEventArgs e)
+                  {
+                      Graphics g = e.Graphics;
+                      g.SmoothingMode = SmoothingMode.AntiAlias;
+
+                      if (IsHovered || IsPressed)
+                      {
+                          Color hoverBg = DarkMode
+                              ? Color.FromArgb(IsPressed ? 60 : 42, 255, 255, 255)
+                              : Color.FromArgb(IsPressed ? 38 : 22, 24, 42, 64);
+                          using (SolidBrush br = new SolidBrush(hoverBg))
+                          using (GraphicsPath p = new GraphicsPath())
+                          {
+                              int d = 14;
+                              Rectangle r = new Rectangle(1, 1, Width - 2, Height - 2);
+                              p.AddArc(r.X, r.Y, d, d, 180, 90);
+                              p.AddArc(r.Right - d, r.Y, d, d, 270, 90);
+                              p.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
+                              p.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
+                              p.CloseFigure();
+                              g.FillPath(br, p);
+                          }
+                      }
+
+                      Color fg = DarkMode ? Color.FromArgb(204, 218, 236) : Color.FromArgb(26, 49, 66);
+                      int cx = Width / 2;
+                      int cy = Height / 2 + (IsPressed ? 1 : 0);
+                      int rSz = Math.Max(7, Math.Min(Width, Height) / 4);
+
+                      using (Pen p = new Pen(fg, 2.0f))
+                      {
+                          p.StartCap = LineCap.Round;
+                          p.EndCap = LineCap.Round;
+                          p.LineJoin = LineJoin.Round;
+                          if (IsReload)
+                          {
+                              Rectangle ar = new Rectangle(cx - rSz, cy - rSz, rSz * 2, rSz * 2);
+                              g.DrawArc(p, ar, -50, 290);
+                              double rad = -50.0 * Math.PI / 180.0;
+                              float ax = cx + (float)(rSz * Math.Cos(rad));
+                              float ay = cy + (float)(rSz * Math.Sin(rad));
+                              g.DrawLines(p, new PointF[] {
+                                  new PointF(ax - 5, ay - 2),
+                                  new PointF(ax, ay + 1),
+                                  new PointF(ax + 1, ay - 5)
+                              });
+                          }
+                          else
+                          {
+                              g.DrawLines(p, new Point[] {
+                                  new Point(cx + rSz / 2, cy - rSz + 1),
+                                  new Point(cx - rSz / 2, cy),
+                                  new Point(cx + rSz / 2, cy + rSz - 1)
+                              });
+                          }
+                      }
+                  }
+              }
+
+              class MainForm : Form
+              {
+                  const int APP_VER = __APP_VER__;
+                  const string HUB_URL = "https://equitystockmarket555-blip.github.io/AIpro-516/";
+                  const string HUB = HUB_URL + "?app=1";
+                  const string VERSION_URL = "https://github.com/equitystockmarket555-blip/AIpro-516/releases/latest/download/version.json";
+                  const string DL_URL = "https://github.com/equitystockmarket555-blip/AIpro-516/releases/latest/download/AIpro516-Setup.exe";
+
+                  static readonly string[] SITE_NAMES = new string[] {
+                      "Indices & Commodity Option",
+                      "Equity Stock Market"
+                  };
+                  static readonly string[] SITE_URLS = new string[] {
+                      "https://script.google.com/macros/s/AKfycbyLDl33-CkAx7nrV0K9zxLAIJw-_a0akxC7u3A5wNZ6yTvjNuBG71jngwklqrPCY8w1/exec",
+                      "https://script.google.com/macros/s/AKfycbwq9ELX78KthTfHm7HBSQnqBV_W8OWV57mYBetJrxThMxd8wHq4zBi2zk3oE49IBJF4hQ/exec"
+                  };
+
+                  Panel topBar;
+                  Panel contentHost;
+                  Panel overlayPanel;
+                  SpinnerRing overlaySpinner;
+                  Label overlayTitle;
+                  Label overlaySub;
+                  TabButton overlayRetry;
+                  TabButton[] tabBtns = new TabButton[3];
+                  IconButton backBtn;
+                  IconButton reloadBtn;
+                  ToolTip tip = new ToolTip();
+
+                  CoreWebView2Environment sharedEnv;
+                  WebView2 homeView;
+                  WebView2[] siteViews = new WebView2[2];
+                  bool[] siteLoading = new bool[2];
+                  bool[] siteError = new bool[2];
+                  bool[] siteSlow = new bool[2];
+                  string[] siteErrMsg = new string[2];
+                  int[] siteLoadGen = new int[2];
+                  int cur = -1; // -1 = Home, 0..1 = website
+                  bool isDark;
+                  bool isFullscreen;
+                  FormWindowState prevState;
+                  FormBorderStyle prevBorder;
+                  Rectangle prevBounds;
+
+                  System.Windows.Forms.Timer updateTimer;
+                  int updateShownVer;
+                  bool checkingUpdate;
+                  bool runtimeErrorShown;
+
+                  class SpinnerRing : Control
+                  {
+                      System.Windows.Forms.Timer anim;
+                      float angle;
+                      public bool DarkMode;
+
+                      public SpinnerRing()
+                      {
+                          SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
+                          anim = new System.Windows.Forms.Timer();
+                          anim.Interval = 35;
+                          anim.Tick += delegate { angle = (angle + 12f) % 360f; Invalidate(); };
+                      }
+
+                      protected override void OnVisibleChanged(EventArgs e)
+                      {
+                          base.OnVisibleChanged(e);
+                          if (Visible) anim.Start();
+                          else anim.Stop();
+                      }
+
+                      protected override void OnPaint(PaintEventArgs e)
+                      {
+                          Graphics g = e.Graphics;
+                          g.SmoothingMode = SmoothingMode.AntiAlias;
+                          int pad = 4;
+                          Rectangle r = new Rectangle(pad, pad, Width - pad * 2, Height - pad * 2);
+                          Color track = DarkMode ? Color.FromArgb(46, 62, 84) : Color.FromArgb(204, 216, 232);
+                          Color arc = DarkMode ? Color.FromArgb(96, 165, 250) : Color.FromArgb(31, 95, 168);
+                          using (Pen tp = new Pen(track, 4f)) { g.DrawEllipse(tp, r); }
+                          using (Pen ap = new Pen(arc, 4f))
+                          {
+                              ap.StartCap = LineCap.Round;
+                              ap.EndCap = LineCap.Round;
+                              g.DrawArc(ap, r, angle, 95f);
+                          }
+                      }
+
+                      protected override void Dispose(bool disposing)
+                      {
+                          if (disposing && anim != null) { anim.Stop(); anim.Dispose(); }
+                          base.Dispose(disposing);
+                      }
+                  }
+
+                  public MainForm()
+                  {
+                      Text = "AIPro@516";
+                      StartPosition = FormStartPosition.CenterScreen;
+                      Width = 1280;
+                      Height = 820;
+                      MinimumSize = new Size(440, 520);
+                      KeyPreview = true;
+                      isDark = Native.IsSystemDark();
+
+                      try
+                      {
+                          string icoPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "app.ico");
+                          if (File.Exists(icoPath)) Icon = new Icon(icoPath);
+                      }
+                      catch { }
+
+                      BuildUI();
+                      ApplyTheme();
+
+                      SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
+                      Shown += OnFirstShown;
+                      Resize += delegate { LayoutTopBar(); };
+                      FormClosed += delegate
+                      {
+                          SystemEvents.UserPreferenceChanged -= OnUserPreferenceChanged;
+                          if (updateTimer != null) updateTimer.Dispose();
+                      };
+                  }
+
+                  void BuildUI()
+                  {
+                      float scale = 1.0f;
+                      using (Graphics g = CreateGraphics()) { scale = Math.Max(1.0f, g.DpiY / 96.0f); }
+                      int barH = (int)(52 * scale);
+
+                      topBar = new Panel();
+                      topBar.Dock = DockStyle.Top;
+                      topBar.Height = barH;
+                      topBar.Paint += delegate(object s, PaintEventArgs e)
+                      {
+                          Color line = isDark ? Color.FromArgb(36, 49, 68) : Color.FromArgb(204, 214, 228);
+                          using (Pen p = new Pen(line, 1))
+                          {
+                              e.Graphics.DrawLine(p, 0, topBar.Height - 1, topBar.Width, topBar.Height - 1);
+                          }
+                      };
+
+                      Font tabFont = new Font("Segoe UI", 9.5f, FontStyle.Bold);
+                      string[] labels = new string[] { "Home", SITE_NAMES[0], SITE_NAMES[1] };
+                      for (int i = 0; i < 3; i++)
+                      {
+                          int target = i - 1;
+                          TabButton b = new TabButton();
+                          b.Text = labels[i];
+                          b.Font = tabFont;
+                          b.ShowHomeIcon = (i == 0);
+                          b.Click += delegate { SelectTab(target); };
+                          tabBtns[i] = b;
+                          topBar.Controls.Add(b);
+                      }
+
+                      backBtn = new IconButton();
+                      backBtn.IsReload = false;
+                      backBtn.Click += delegate { GoBack(); };
+                      tip.SetToolTip(backBtn, "Back (Alt+Left)");
+                      topBar.Controls.Add(backBtn);
+
+                      reloadBtn = new IconButton();
+                      reloadBtn.IsReload = true;
+                      reloadBtn.Click += delegate { ReloadActive(); };
+                      tip.SetToolTip(reloadBtn, "Reload (F5)");
+                      topBar.Controls.Add(reloadBtn);
+
+                      contentHost = new Panel();
+                      contentHost.Dock = DockStyle.Fill;
+
+                      // Clean Loading / Error overlay (never blank screen!)
+                      overlayPanel = new Panel();
+                      overlayPanel.Dock = DockStyle.Fill;
+                      overlayPanel.Visible = false;
+
+                      overlaySpinner = new SpinnerRing();
+                      overlaySpinner.Size = new Size(46, 46);
+
+                      overlayTitle = new Label();
+                      overlayTitle.Font = new Font("Segoe UI", 12f, FontStyle.Bold);
+                      overlayTitle.TextAlign = ContentAlignment.MiddleCenter;
+                      overlayTitle.AutoSize = false;
+                      overlayTitle.Height = 32;
+
+                      overlaySub = new Label();
+                      overlaySub.Font = new Font("Segoe UI", 9.5f, FontStyle.Regular);
+                      overlaySub.TextAlign = ContentAlignment.MiddleCenter;
+                      overlaySub.AutoSize = false;
+                      overlaySub.Height = 40;
+
+                      overlayRetry = new TabButton();
+                      overlayRetry.Text = "Retry";
+                      overlayRetry.Font = new Font("Segoe UI", 9.5f, FontStyle.Bold);
+                      overlayRetry.Size = new Size(124, 38);
+                      overlayRetry.Visible = false;
+                      overlayRetry.Click += delegate { if (cur >= 0) ReloadSite(cur); };
+
+                      overlayPanel.Controls.Add(overlaySpinner);
+                      overlayPanel.Controls.Add(overlayTitle);
+                      overlayPanel.Controls.Add(overlaySub);
+                      overlayPanel.Controls.Add(overlayRetry);
+                      overlayPanel.Resize += delegate { LayoutOverlay(); };
+                      contentHost.Controls.Add(overlayPanel);
+
+                      Controls.Add(contentHost);
+                      Controls.Add(topBar);
+                      LayoutTopBar();
+                      LayoutOverlay();
+                  }
+
+                  void LayoutOverlay()
+                  {
+                      if (overlayPanel == null) return;
+                      int w = overlayPanel.ClientSize.Width;
+                      int h = overlayPanel.ClientSize.Height;
+                      int cx = w / 2;
+                      int textW = Math.Max(260, Math.Min(520, w - 60));
+                      int top = Math.Max(40, (h - 170) / 2);
+                      overlaySpinner.SetBounds(cx - 23, top, 46, 46);
+                      overlayTitle.SetBounds(cx - textW / 2, top + 58, textW, 32);
+                      overlaySub.SetBounds(cx - textW / 2, top + 92, textW, 42);
+                      overlayRetry.SetBounds(cx - 62, top + 140, 124, 38);
+                  }
+
+                  void LayoutTopBar()
+                  {
+                      if (topBar == null) return;
+                      int h = topBar.Height;
+                      int pad = Math.Max(10, h / 5);
+                      int btnH = Math.Max(30, h - 14);
+                      int topY = (h - btnH) / 2;
+                      int gap = Math.Max(6, h / 7);
+
+                      int x = pad;
+                      for (int i = 0; i < tabBtns.Length; i++)
+                      {
+                          int w = tabBtns[i].MeasurePreferredWidth(btnH);
+                          tabBtns[i].SetBounds(x, topY, w, btnH);
+                          x += w + gap;
+                      }
+
+                      int icSz = Math.Max(30, h - 16);
+                      int icY = (h - icSz) / 2;
+                      reloadBtn.SetBounds(topBar.ClientSize.Width - pad - icSz, icY, icSz, icSz);
+                      backBtn.SetBounds(reloadBtn.Left - 4 - icSz, icY, icSz, icSz);
+                  }
+
+                  void ApplyTheme()
+                  {
+                      Color bg = isDark ? Color.FromArgb(12, 19, 30) : Color.FromArgb(237, 242, 248);
+                      Color fg = isDark ? Color.FromArgb(232, 240, 250) : Color.FromArgb(15, 36, 51);
+                      Color mut = isDark ? Color.FromArgb(154, 174, 200) : Color.FromArgb(58, 82, 102);
+                      BackColor = bg;
+                      topBar.BackColor = bg;
+                      contentHost.BackColor = bg;
+                      overlayPanel.BackColor = bg;
+                      overlaySpinner.DarkMode = isDark;
+                      overlaySpinner.BackColor = bg;
+                      overlaySpinner.Invalidate();
+                      overlayTitle.ForeColor = fg;
+                      overlayTitle.BackColor = bg;
+                      overlaySub.ForeColor = mut;
+                      overlaySub.BackColor = bg;
+                      overlayRetry.DarkMode = isDark;
+                      overlayRetry.Invalidate();
+                      for (int i = 0; i < tabBtns.Length; i++)
+                      {
+                          tabBtns[i].DarkMode = isDark;
+                          tabBtns[i].Active = ((i - 1) == cur);
+                          tabBtns[i].Invalidate();
+                      }
+                      backBtn.DarkMode = isDark;
+                      backBtn.Invalidate();
+                      reloadBtn.DarkMode = isDark;
+                      reloadBtn.Invalidate();
+                      topBar.Invalidate();
+                      if (IsHandleCreated) Native.ApplyTitleBarDarkMode(Handle, isDark);
+                  }
+
+                  void OnUserPreferenceChanged(object sender, UserPreferenceChangedEventArgs e)
+                  {
+                      if (e.Category != UserPreferenceCategory.General && e.Category != UserPreferenceCategory.Color) return;
+                      if (!IsHandleCreated) return;
+                      BeginInvoke(new Action(delegate
+                      {
+                          bool nowDark = Native.IsSystemDark();
+                          if (nowDark != isDark) { isDark = nowDark; ApplyTheme(); }
+                      }));
+                  }
+
+                  protected override void WndProc(ref Message m)
+                  {
+                      if (m.Msg == Native.WM_ACTIVATE_APP)
+                      {
+                          if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
+                          BringToFront();
+                          Activate();
+                          return;
+                      }
+                      base.WndProc(ref m);
+                  }
+
+                  private async void OnFirstShown(object sender, EventArgs e)
+                  {
+                      Native.ApplyTitleBarDarkMode(Handle, isDark);
+                      UpdateTabButtons();
+                      await InitAndShowHomeAsync();
+
+                      // Background preload both websites so tab clicks open instantly!
+                      System.Windows.Forms.Timer p0 = new System.Windows.Forms.Timer();
+                      p0.Interval = 1200;
+                      p0.Tick += async delegate(object s, EventArgs ev)
+                      {
+                          p0.Stop();
+                          p0.Dispose();
+                          if (siteViews[0] == null && !IsDisposed) await EnsureSiteAsync(0, false);
+                      };
+                      p0.Start();
+
+                      System.Windows.Forms.Timer p1 = new System.Windows.Forms.Timer();
+                      p1.Interval = 2200;
+                      p1.Tick += async delegate(object s, EventArgs ev)
+                      {
+                          p1.Stop();
+                          p1.Dispose();
+                          if (siteViews[1] == null && !IsDisposed) await EnsureSiteAsync(1, false);
+                      };
+                      p1.Start();
+
+                      // Check for updates 3s after launch, then every 2 hours
+                      updateTimer = new System.Windows.Forms.Timer();
+                      updateTimer.Interval = 3000;
+                      updateTimer.Tick += async delegate(object s, EventArgs ev)
+                      {
+                          updateTimer.Interval = 2 * 60 * 60 * 1000;
+                          await CheckUpdateAsync();
+                      };
+                      updateTimer.Start();
+                  }
+
+                  async Task<bool> EnsureEnvAsync()
+                  {
+                      if (sharedEnv != null) return true;
+                      try
+                      {
+                          CoreWebView2Environment.GetAvailableBrowserVersionString();
+                      }
+                      catch (WebView2RuntimeNotFoundException)
+                      {
+                          if (!runtimeErrorShown)
+                          {
+                              runtimeErrorShown = true;
+                              DialogResult dr = MessageBox.Show(
+                                  this,
+                                  "Is PC par Microsoft Edge WebView2 Runtime nahi mila.\n\nDownload page kholna chahte ho?",
+                                  "AIPro@516 - WebView2 chahiye",
+                                  MessageBoxButtons.YesNo,
+                                  MessageBoxIcon.Information
+                              );
+                              if (dr == DialogResult.Yes)
+                              {
+                                  try { Process.Start("https://developer.microsoft.com/en-us/microsoft-edge/webview2/"); } catch { }
+                              }
+                          }
+                          return false;
+                      }
+
+                      string dataDir = Path.Combine(
+                          Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                          "AIPro516", "WebView2Data"
+                      );
+                      Directory.CreateDirectory(dataDir);
+                      sharedEnv = await CoreWebView2Environment.CreateAsync(null, dataDir, null);
+                      return true;
+                  }
+
+                  static int SiteIndex(string url)
+                  {
+                      if (string.IsNullOrEmpty(url)) return -1;
+                      for (int i = 0; i < SITE_URLS.Length; i++)
+                      {
+                          string b = SITE_URLS[i].Split(new string[] { "/exec" }, StringSplitOptions.None)[0];
+                          if (url.StartsWith(b, StringComparison.OrdinalIgnoreCase)) return i;
+                      }
+                      return -1;
+                  }
+
+                  WebView2 CreateViewControl()
+                  {
+                      WebView2 wv = new WebView2();
+                      wv.Dock = DockStyle.Fill;
+                      wv.DefaultBackgroundColor = isDark ? Color.FromArgb(12, 19, 30) : Color.FromArgb(237, 242, 248);
+                      contentHost.Controls.Add(wv);
+                      return wv;
+                  }
+
+                  void WireCommon(WebView2 wv, bool isHome)
+                  {
+                      CoreWebView2 c = wv.CoreWebView2;
+                      c.Settings.AreDevToolsEnabled = false;
+                      c.Settings.IsStatusBarEnabled = false;
+                      c.Settings.AreDefaultContextMenusEnabled = true;
+                      c.Settings.IsZoomControlEnabled = true;
+                      c.Settings.AreBrowserAcceleratorKeysEnabled = true;
+
+                      // CRITICAL: Never open a new browser tab or popup window!
+                      // Everything stays inside this single app window.
+                      c.NewWindowRequested += delegate(object s, CoreWebView2NewWindowRequestedEventArgs e)
+                      {
+                          e.Handled = true;
+                          string u = e.Uri;
+                          int idx = SiteIndex(u);
+                          if (idx >= 0)
+                          {
+                              BeginInvoke(new Action(delegate { SelectTab(idx); }));
+                          }
+                          else if (!string.IsNullOrEmpty(u) &&
+                                   (u.StartsWith("https://", StringComparison.OrdinalIgnoreCase) ||
+                                    u.StartsWith("http://", StringComparison.OrdinalIgnoreCase)))
+                          {
+                              c.Navigate(u);
+                          }
+                      };
+
+                      c.NavigationStarting += delegate(object s, CoreWebView2NavigationStartingEventArgs e)
+                      {
+                          if (isHome)
+                          {
+                              int idx = SiteIndex(e.Uri);
+                              if (idx >= 0)
+                              {
+                                  e.Cancel = true;
+                                  BeginInvoke(new Action(delegate { SelectTab(idx); }));
+                              }
+                          }
+                      };
+
+                      c.PermissionRequested += delegate(object s, CoreWebView2PermissionRequestedEventArgs e)
+                      {
+                          if (e.PermissionKind == CoreWebView2PermissionKind.Notifications ||
+                              e.PermissionKind == CoreWebView2PermissionKind.ClipboardRead)
+                          {
+                              e.State = CoreWebView2PermissionState.Allow;
+                          }
+                      };
+
+                      wv.KeyDown += delegate(object s, KeyEventArgs e)
+                      {
+                          if (HandleShortcut(e.KeyCode, e.Modifiers))
+                          {
+                              e.Handled = true;
+                              e.SuppressKeyPress = true;
+                          }
+                      };
+                  }
+
+                  async Task InitAndShowHomeAsync()
+                  {
+                      if (!await EnsureEnvAsync()) return;
+                      if (homeView == null)
+                      {
+                          homeView = CreateViewControl();
+                          homeView.Visible = true;
+                          homeView.BringToFront();
+                          await homeView.EnsureCoreWebView2Async(sharedEnv);
+                          WireCommon(homeView, true);
+                          homeView.CoreWebView2.NavigationCompleted += delegate(object s, CoreWebView2NavigationCompletedEventArgs e)
+                          {
+                              if (e.IsSuccess) return;
+                              if (e.WebErrorStatus == CoreWebView2WebErrorStatus.OperationCanceled ||
+                                  e.WebErrorStatus == CoreWebView2WebErrorStatus.ConnectionAborted) return;
+                              string curUrl = homeView.CoreWebView2.Source ?? "";
+                              if (curUrl.StartsWith(HUB_URL, StringComparison.OrdinalIgnoreCase) || string.IsNullOrEmpty(curUrl))
+                              {
+                                  string localHtml = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "index.html");
+                                  if (File.Exists(localHtml))
+                                  {
+                                      homeView.CoreWebView2.Navigate(new Uri(localHtml).AbsoluteUri + "?app=1");
+                                  }
+                              }
+                          };
+                          homeView.CoreWebView2.Navigate(HUB);
+                      }
+                      else
+                      {
+                          ShowOnly(homeView);
+                      }
+                  }
+
+                  void RefreshOverlay()
+                  {
+                      if (overlayPanel == null) return;
+                      if (cur < 0)
+                      {
+                          overlayPanel.Visible = false;
+                          return;
+                      }
+                      if (siteError[cur])
+                      {
+                          overlaySpinner.Visible = false;
+                          overlayTitle.Text = "Page load nahi hua";
+                          overlaySub.Text = string.IsNullOrEmpty(siteErrMsg[cur])
+                              ? "Internet connection check karein aur Retry dabayein."
+                              : siteErrMsg[cur];
+                          overlayRetry.Visible = true;
+                          overlayPanel.Visible = true;
+                          overlayPanel.BringToFront();
+                          LayoutOverlay();
+                      }
+                      else if (siteLoading[cur])
+                      {
+                          overlaySpinner.Visible = true;
+                          overlayTitle.Text = "Loading " + SITE_NAMES[cur] + "...";
+                          overlaySub.Text = siteSlow[cur]
+                              ? "Internet slow lag raha hai. Thoda intezaar karein ya Retry dabayein."
+                              : "Login dashboard taiyar ho raha hai...";
+                          overlayRetry.Visible = siteSlow[cur];
+                          overlayPanel.Visible = true;
+                          overlayPanel.BringToFront();
+                          LayoutOverlay();
+                      }
+                      else
+                      {
+                          overlayPanel.Visible = false;
+                      }
+                  }
+
+                  void BeginSiteLoadState(int idx)
+                  {
+                      siteLoadGen[idx]++;
+                      int gen = siteLoadGen[idx];
+                      siteLoading[idx] = true;
+                      siteError[idx] = false;
+                      siteSlow[idx] = false;
+                      siteErrMsg[idx] = "";
+                      if (cur == idx) RefreshOverlay();
+
+                      // Show Retry button after 10s if still loading
+                      System.Windows.Forms.Timer slowT = new System.Windows.Forms.Timer();
+                      slowT.Interval = 10000;
+                      slowT.Tick += delegate
+                      {
+                          slowT.Stop();
+                          slowT.Dispose();
+                          if (!IsDisposed && siteLoadGen[idx] == gen && siteLoading[idx] && !siteError[idx])
+                          {
+                              siteSlow[idx] = true;
+                              if (cur == idx) RefreshOverlay();
+                          }
+                      };
+                      slowT.Start();
+                  }
+
+                  void ReloadSite(int idx)
+                  {
+                      if (idx < 0 || idx >= SITE_URLS.Length) return;
+                      if (siteViews[idx] == null || siteViews[idx].CoreWebView2 == null)
+                      {
+                          SelectTab(idx);
+                          return;
+                      }
+                      BeginSiteLoadState(idx);
+                      siteViews[idx].CoreWebView2.Navigate(SITE_URLS[idx]);
+                  }
+
+                  async Task EnsureSiteAsync(int idx, bool showNow)
+                  {
+                      if (!await EnsureEnvAsync()) return;
+                      if (siteViews[idx] == null)
+                      {
+                          WebView2 wv = CreateViewControl();
+                          wv.Visible = showNow;
+                          siteViews[idx] = wv;
+                          BeginSiteLoadState(idx);
+                          if (showNow) ShowOnly(wv);
+                          await wv.EnsureCoreWebView2Async(sharedEnv);
+                          WireCommon(wv, false);
+                          wv.CoreWebView2.NavigationCompleted += delegate(object s, CoreWebView2NavigationCompletedEventArgs e)
+                          {
+                              if (!e.IsSuccess)
+                              {
+                                  if (e.WebErrorStatus == CoreWebView2WebErrorStatus.OperationCanceled ||
+                                      e.WebErrorStatus == CoreWebView2WebErrorStatus.ConnectionAborted) return;
+                                  siteLoadGen[idx]++;
+                                  siteLoading[idx] = false;
+                                  siteError[idx] = true;
+                                  siteErrMsg[idx] = "Internet connection check karein aur Retry dabayein.";
+                                  if (cur == idx) BeginInvoke(new Action(delegate { RefreshOverlay(); }));
+                                  return;
+                              }
+                              int gen = siteLoadGen[idx];
+                              // Allow Google Apps Script inner iframe a brief moment to paint
+                              System.Windows.Forms.Timer hideT = new System.Windows.Forms.Timer();
+                              hideT.Interval = 350;
+                              hideT.Tick += delegate
+                              {
+                                  hideT.Stop();
+                                  hideT.Dispose();
+                                  if (!IsDisposed && siteLoadGen[idx] == gen && !siteError[idx])
+                                  {
+                                      siteLoading[idx] = false;
+                                      if (cur == idx) RefreshOverlay();
+                                  }
+                              };
+                              hideT.Start();
+                          };
+                          wv.CoreWebView2.Navigate(SITE_URLS[idx]);
+                      }
+                      else if (showNow)
+                      {
+                          ShowOnly(siteViews[idx]);
+                      }
+                  }
+
+                  void ShowOnly(WebView2 target)
+                  {
+                      if (homeView != null) homeView.Visible = (homeView == target);
+                      for (int i = 0; i < siteViews.Length; i++)
+                      {
+                          if (siteViews[i] != null) siteViews[i].Visible = (siteViews[i] == target);
+                      }
+                      if (target != null) target.BringToFront();
+                      RefreshOverlay();
+                  }
+
+                  void UpdateTabButtons()
+                  {
+                      for (int i = 0; i < tabBtns.Length; i++)
+                      {
+                          tabBtns[i].Active = ((i - 1) == cur);
+                          tabBtns[i].Invalidate();
+                      }
+                      Text = (cur < 0) ? "AIPro@516" : ("AIPro@516 - " + SITE_NAMES[cur]);
+                  }
+
+                  async void SelectTab(int i)
+                  {
+                      if (i < -1 || i >= SITE_URLS.Length) return;
+                      cur = i;
+                      UpdateTabButtons();
+                      if (i < 0) await InitAndShowHomeAsync();
+                      else await EnsureSiteAsync(i, true);
+                  }
+
+                  WebView2 ActiveView()
+                  {
+                      return (cur < 0) ? homeView : siteViews[cur];
+                  }
+
+                  void GoBack()
+                  {
+                      WebView2 wv = ActiveView();
+                      if (wv != null && wv.CoreWebView2 != null && wv.CoreWebView2.CanGoBack) wv.CoreWebView2.GoBack();
+                      else if (cur >= 0) SelectTab(-1);
+                  }
+
+                  void GoForward()
+                  {
+                      WebView2 wv = ActiveView();
+                      if (wv != null && wv.CoreWebView2 != null && wv.CoreWebView2.CanGoForward) wv.CoreWebView2.GoForward();
+                  }
+
+                  void ReloadActive()
+                  {
+                      if (cur >= 0)
+                      {
+                          ReloadSite(cur);
+                          return;
+                      }
+                      WebView2 wv = ActiveView();
+                      if (wv != null && wv.CoreWebView2 != null) wv.CoreWebView2.Reload();
+                  }
+
+                  void ChangeZoom(double delta)
+                  {
+                      WebView2 wv = ActiveView();
+                      if (wv == null) return;
+                      double z = (delta == 0.0) ? 1.0 : Math.Max(0.5, Math.Min(3.0, wv.ZoomFactor + delta));
+                      wv.ZoomFactor = z;
+                  }
+
+                  void ToggleFullscreen()
+                  {
+                      if (!isFullscreen)
+                      {
+                          prevState = WindowState;
+                          prevBorder = FormBorderStyle;
+                          prevBounds = Bounds;
+                          FormBorderStyle = FormBorderStyle.None;
+                          WindowState = FormWindowState.Normal;
+                          Bounds = Screen.FromControl(this).Bounds;
+                          isFullscreen = true;
+                      }
+                      else
+                      {
+                          FormBorderStyle = prevBorder;
+                          Bounds = prevBounds;
+                          WindowState = prevState;
+                          isFullscreen = false;
+                      }
+                  }
+
+                  bool HandleShortcut(Keys key, Keys mods)
+                  {
+                      if (mods == (Keys.Control | Keys.Shift) && key == Keys.H) { SelectTab(-1); return true; }
+                      if (mods == Keys.Control && key == Keys.D1) { SelectTab(0); return true; }
+                      if (mods == Keys.Control && key == Keys.D2) { SelectTab(1); return true; }
+                      if (mods == Keys.Alt && key == Keys.Left) { GoBack(); return true; }
+                      if (mods == Keys.Alt && key == Keys.Right) { GoForward(); return true; }
+                      if (key == Keys.F5 || (mods == Keys.Control && key == Keys.R)) { ReloadActive(); return true; }
+                      if (key == Keys.F11) { ToggleFullscreen(); return true; }
+                      if (mods == Keys.Control && (key == Keys.Oemplus || key == Keys.Add)) { ChangeZoom(0.1); return true; }
+                      if (mods == Keys.Control && (key == Keys.OemMinus || key == Keys.Subtract)) { ChangeZoom(-0.1); return true; }
+                      if (mods == Keys.Control && (key == Keys.D0 || key == Keys.NumPad0)) { ChangeZoom(0.0); return true; }
+                      return false;
+                  }
+
+                  protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+                  {
+                      Keys key = keyData & Keys.KeyCode;
+                      Keys mods = keyData & Keys.Modifiers;
+                      if (HandleShortcut(key, mods)) return true;
+                      return base.ProcessCmdKey(ref msg, keyData);
+                  }
+
+                  async Task CheckUpdateAsync()
+                  {
+                      if (checkingUpdate) return;
+                      checkingUpdate = true;
+                      try
+                      {
+                          string json = await Task.Run(new Func<string>(delegate
+                          {
+                              using (WebClient wc = new WebClient())
+                              {
+                                  wc.Headers.Add("Cache-Control", "no-cache");
+                                  return wc.DownloadString(VERSION_URL + "?t=" + DateTimeOffset.UtcNow.ToUnixTimeSeconds());
+                              }
+                          }));
+                          Match m = Regex.Match(json ?? "", "\"v\"\\s*:\\s*(\\d+)");
+                          if (!m.Success) return;
+                          int rv = int.Parse(m.Groups[1].Value);
+                          if (rv <= APP_VER || updateShownVer == rv) return;
+                          updateShownVer = rv;
+
+                          DialogResult r = MessageBox.Show(
+                              this,
+                              string.Format("AIPro@516 ka naya version (v{0}) aaya hai.\n\n'Yes' dabane par chhota installer (~0.5 MB) download hokar apne aap update ho jaayega.", rv),
+                              "Naya Update Available",
+                              MessageBoxButtons.YesNo,
+                              MessageBoxIcon.Information
+                          );
+                          if (r == DialogResult.Yes)
+                          {
+                              string tmp = Path.Combine(Path.GetTempPath(), "AIpro516-Setup.exe");
+                              await Task.Run(new Action(delegate
+                              {
+                                  using (WebClient wc = new WebClient())
+                                  {
+                                      wc.DownloadFile(DL_URL + "?t=" + DateTimeOffset.UtcNow.ToUnixTimeSeconds(), tmp);
+                                  }
+                              }));
+                              Process.Start(tmp);
+                              Application.Exit();
+                          }
+                      }
+                      catch { /* net issue - ignore quietly */ }
+                      finally { checkingUpdate = false; }
+                  }
+              }
+
+              static class Program
+              {
+                  [STAThread]
+                  static void Main()
+                  {
+                      try { ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12 | SecurityProtocolType.Tls11 | SecurityProtocolType.Tls; } catch { }
+                      try { Native.SetProcessDPIAware(); } catch { }
+
+                      bool createdNew;
+                      using (Mutex mutex = new Mutex(true, "AIPro516_SingleInstance_Mutex", out createdNew))
+                      {
+                          if (!createdNew)
+                          {
+                              Native.PostMessage((IntPtr)Native.HWND_BROADCAST, Native.WM_ACTIVATE_APP, IntPtr.Zero, IntPtr.Zero);
+                              return;
+                          }
+                          Application.EnableVisualStyles();
+                          Application.SetCompatibleTextRenderingDefault(false);
+                          Application.Run(new MainForm());
+                      }
+                  }
+              }
+          }
+          '@
+          $cs = $cs.Replace("__APP_VER__", "$appVer")
+          [System.IO.File]::WriteAllText("desk/Program.cs", $cs, (New-Object System.Text.UTF8Encoding($false)))
+
+          $cfg = @'
+          <?xml version="1.0" encoding="utf-8"?>
+          <configuration>
+            <startup>
+              <supportedRuntime version="v4.0" sku=".NETFramework,Version=v4.6.2" />
+            </startup>
+          </configuration>
+          '@
+          [System.IO.File]::WriteAllText("desk/AIpro516.exe.config", $cfg, (New-Object System.Text.UTF8Encoding($false)))
+
+      - name: Compile karo aur NSIS installer banao
+        shell: pwsh
+        env:
+          RUN: ${{ github.run_number }}
+        run: |
+          $appVer = [int]$env:RUN + 2000
+          $root = (Get-Location).Path
+          $outDir = Join-Path $root "desk\app_out"
+          $distDir = Join-Path $root "desk\dist"
+          New-Item -ItemType Directory -Force -Path $outDir, $distDir | Out-Null
+
+          # Prefer Visual Studio Roslyn csc.exe (modern C#), fallback to .NET Framework csc.exe
+          $csc = $null
+          $roslyn = Get-ChildItem -Path "C:\Program Files\Microsoft Visual Studio" -Filter "csc.exe" -Recurse -ErrorAction SilentlyContinue |
+            Where-Object { $_.FullName -like "*\Roslyn\csc.exe" } |
+            Select-Object -First 1
+          if ($roslyn) { $csc = $roslyn.FullName }
+          if (-not $csc -or -not (Test-Path $csc)) {
+            $csc = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+          }
+          if (-not (Test-Path $csc)) {
+            Write-Host "::error::csc.exe not found"
+            throw "csc.exe not found"
+          }
+          Write-Host "Using compiler: $csc"
+
+          $refCore = Join-Path $root "desk\lib\Microsoft.Web.WebView2.Core.dll"
+          $refWin = Join-Path $root "desk\lib\Microsoft.Web.WebView2.WinForms.dll"
+          $icoFile = Join-Path $root "desk\app.ico"
+          $exeOut = Join-Path $outDir "AIpro516.exe"
+          $srcFile = Join-Path $root "desk\Program.cs"
+
+          $cscArgs = @(
+            "/nologo",
+            "/target:winexe",
+            "/platform:x64",
+            "/optimize+",
+            "/out:$exeOut",
+            "/win32icon:$icoFile",
+            "/reference:System.dll",
+            "/reference:System.Core.dll",
+            "/reference:System.Drawing.dll",
+            "/reference:System.Windows.Forms.dll",
+            "/reference:$refCore",
+            "/reference:$refWin",
+            "$srcFile"
+          )
+          $cscOut = & $csc @cscArgs 2>&1
+          if ($LASTEXITCODE -ne 0) {
+            foreach ($line in $cscOut) {
+              Write-Host "::error::$line"
+            }
+            throw "C# compile failed (exit $LASTEXITCODE)"
+          }
+          if ($cscOut) { $cscOut | ForEach-Object { Write-Host $_ } }
+
+          Copy-Item desk/lib/*.dll desk/app_out/ -Force
+          Copy-Item desk/AIpro516.exe.config desk/app_out/ -Force
+          Copy-Item desk/index.html desk/app_out/ -Force
+          Copy-Item desk/app.ico desk/app_out/ -Force
+
+          # Find or install NSIS
+          $makensis = $null
+          $cmd = Get-Command makensis.exe -ErrorAction SilentlyContinue
+          if ($cmd) { $makensis = $cmd.Source }
+          if (-not $makensis) {
+            $candidates = @("C:\Program Files (x86)\NSIS\makensis.exe", "C:\Program Files\NSIS\makensis.exe")
+            foreach ($c in $candidates) { if (Test-Path $c) { $makensis = $c; break } }
+          }
+          if (-not $makensis) {
+            choco install nsis -y --no-progress
+            $makensis = "C:\Program Files (x86)\NSIS\makensis.exe"
+          }
+          if (-not (Test-Path $makensis)) { throw "makensis.exe not found" }
+
+          $nsi = @"
+          Unicode true
+          SetCompressor /SOLID lzma
+          Name "AIPro@516"
+          OutFile "dist\AIpro516-Setup.exe"
+          InstallDir "`$LOCALAPPDATA\AIPro516"
+          RequestExecutionLevel user
+          Icon "app.ico"
+          UninstallIcon "app.ico"
+          AutoCloseWindow true
+          ShowInstDetails nevershow
+          ShowUninstDetails nevershow
+          VIProductVersion "1.0.0.$appVer"
+          VIAddVersionKey "ProductName" "AIPro@516"
+          VIAddVersionKey "FileDescription" "AIPro@516 Installer"
+          VIAddVersionKey "CompanyName" "AIPro@516"
+          VIAddVersionKey "FileVersion" "1.0.0.$appVer"
+
+          Page instfiles
+          UninstPage uninstConfirm
+          UninstPage instfiles
+
+          Section "Install"
+            nsExec::ExecToStack 'taskkill /F /IM AIpro516.exe'
+            Sleep 400
+            SetOutPath "`$INSTDIR"
+            File "app_out\AIpro516.exe"
+            File "app_out\AIpro516.exe.config"
+            File "app_out\Microsoft.Web.WebView2.Core.dll"
+            File "app_out\Microsoft.Web.WebView2.WinForms.dll"
+            File "app_out\WebView2Loader.dll"
+            File "app_out\index.html"
+            File "app_out\app.ico"
+            WriteUninstaller "`$INSTDIR\Uninstall.exe"
+
+            CreateShortcut "`$DESKTOP\AIPro@516.lnk" "`$INSTDIR\AIpro516.exe" "" "`$INSTDIR\app.ico" 0
+            CreateShortcut "`$SMPROGRAMS\AIPro@516.lnk" "`$INSTDIR\AIpro516.exe" "" "`$INSTDIR\app.ico" 0
+
+            WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\AIPro516" "DisplayName" "AIPro@516"
+            WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\AIPro516" "DisplayIcon" "`$INSTDIR\app.ico"
+            WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\AIPro516" "UninstallString" '"`$INSTDIR\Uninstall.exe"'
+            WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\AIPro516" "InstallLocation" "`$INSTDIR"
+            WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\AIPro516" "DisplayVersion" "1.0.$appVer"
+            WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\AIPro516" "Publisher" "AIPro@516"
+            WriteRegDWORD HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\AIPro516" "NoModify" 1
+            WriteRegDWORD HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\AIPro516" "NoRepair" 1
+          SectionEnd
+
+          Function .onInstSuccess
+            Exec '"`$INSTDIR\AIpro516.exe"'
+          FunctionEnd
+
+          Section "Uninstall"
+            nsExec::ExecToStack 'taskkill /F /IM AIpro516.exe'
+            Sleep 400
+            Delete "`$DESKTOP\AIPro@516.lnk"
+            Delete "`$SMPROGRAMS\AIPro@516.lnk"
+            Delete "`$INSTDIR\AIpro516.exe"
+            Delete "`$INSTDIR\AIpro516.exe.config"
+            Delete "`$INSTDIR\Microsoft.Web.WebView2.Core.dll"
+            Delete "`$INSTDIR\Microsoft.Web.WebView2.WinForms.dll"
+            Delete "`$INSTDIR\WebView2Loader.dll"
+            Delete "`$INSTDIR\index.html"
+            Delete "`$INSTDIR\app.ico"
+            Delete "`$INSTDIR\Uninstall.exe"
+            RMDir "`$INSTDIR"
+            DeleteRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\AIPro516"
+          SectionEnd
+          "@
+          [System.IO.File]::WriteAllText("desk/installer.nsi", $nsi, (New-Object System.Text.UTF8Encoding($false)))
+
+          & $makensis /V2 desk/installer.nsi
+          if ($LASTEXITCODE -ne 0) { throw "NSIS build failed" }
+          Get-Item desk/dist/AIpro516-Setup.exe | Select-Object Name, Length
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-Windows
+          path: desk/dist/AIpro516-Setup.exe
+          if-no-files-found: error
+
+  release:
+    needs: [android, desktop]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dl
+          merge-multiple: true
+
+      - name: Downloads me rakho
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          N=$(( ${{ github.run_number }} + 2000 ))
+          echo "{\"v\": $N}" > dl/version.json
+          cat dl/version.json
+          ls -R dl
+          gh release delete latest --yes --cleanup-tag --repo "$GITHUB_REPOSITORY" || true
+          gh release create latest dl/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
+            --title "AIpro516 - Android and Windows apps" \
+            --notes "Android: AIpro516.apk | Windows: AIpro516-Setup.exe"
