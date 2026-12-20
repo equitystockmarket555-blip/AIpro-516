@@ -1692,7 +1692,7 @@ jobs:
                       // Background preload both websites so tab clicks open instantly!
                       System.Windows.Forms.Timer p0 = new System.Windows.Forms.Timer();
                       p0.Interval = 1200;
-                      p0.Tick += async delegate
+                      p0.Tick += async delegate(object s, EventArgs ev)
                       {
                           p0.Stop();
                           p0.Dispose();
@@ -1702,7 +1702,7 @@ jobs:
 
                       System.Windows.Forms.Timer p1 = new System.Windows.Forms.Timer();
                       p1.Interval = 2200;
-                      p1.Tick += async delegate
+                      p1.Tick += async delegate(object s, EventArgs ev)
                       {
                           p1.Stop();
                           p1.Dispose();
@@ -1713,7 +1713,7 @@ jobs:
                       // Check for updates 3s after launch, then every 2 hours
                       updateTimer = new System.Windows.Forms.Timer();
                       updateTimer.Interval = 3000;
-                      updateTimer.Tick += async delegate
+                      updateTimer.Tick += async delegate(object s, EventArgs ev)
                       {
                           updateTimer.Interval = 2 * 60 * 60 * 1000;
                           await CheckUpdateAsync();
@@ -2112,14 +2112,14 @@ jobs:
                       checkingUpdate = true;
                       try
                       {
-                          string json = await Task.Run(delegate
+                          string json = await Task.Run(new Func<string>(delegate
                           {
                               using (WebClient wc = new WebClient())
                               {
                                   wc.Headers.Add("Cache-Control", "no-cache");
                                   return wc.DownloadString(VERSION_URL + "?t=" + DateTimeOffset.UtcNow.ToUnixTimeSeconds());
                               }
-                          });
+                          }));
                           Match m = Regex.Match(json ?? "", "\"v\"\\s*:\\s*(\\d+)");
                           if (!m.Success) return;
                           int rv = int.Parse(m.Groups[1].Value);
@@ -2136,13 +2136,13 @@ jobs:
                           if (r == DialogResult.Yes)
                           {
                               string tmp = Path.Combine(Path.GetTempPath(), "AIpro516-Setup.exe");
-                              await Task.Run(delegate
+                              await Task.Run(new Action(delegate
                               {
                                   using (WebClient wc = new WebClient())
                                   {
                                       wc.DownloadFile(DL_URL + "?t=" + DateTimeOffset.UtcNow.ToUnixTimeSeconds(), tmp);
                                   }
-                              });
+                              }));
                               Process.Start(tmp);
                               Application.Exit();
                           }
@@ -2195,21 +2195,55 @@ jobs:
           RUN: ${{ github.run_number }}
         run: |
           $appVer = [int]$env:RUN + 2000
-          New-Item -ItemType Directory -Force -Path desk/app_out, desk/dist | Out-Null
-          $csc = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
-          if (-not (Test-Path $csc)) { throw "csc.exe not found at $csc" }
+          $root = (Get-Location).Path
+          $outDir = Join-Path $root "desk\app_out"
+          $distDir = Join-Path $root "desk\dist"
+          New-Item -ItemType Directory -Force -Path $outDir, $distDir | Out-Null
 
-          & $csc /nologo /target:winexe /platform:x64 /optimize+ `
-            /out:desk/app_out/AIpro516.exe `
-            /win32icon:desk/app.ico `
-            /reference:System.dll `
-            /reference:System.Core.dll `
-            /reference:System.Drawing.dll `
-            /reference:System.Windows.Forms.dll `
-            /reference:desk/lib/Microsoft.Web.WebView2.Core.dll `
-            /reference:desk/lib/Microsoft.Web.WebView2.WinForms.dll `
-            desk/Program.cs
-          if ($LASTEXITCODE -ne 0) { throw "C# compile failed" }
+          # Prefer Visual Studio Roslyn csc.exe (modern C#), fallback to .NET Framework csc.exe
+          $csc = $null
+          $roslyn = Get-ChildItem -Path "C:\Program Files\Microsoft Visual Studio" -Filter "csc.exe" -Recurse -ErrorAction SilentlyContinue |
+            Where-Object { $_.FullName -like "*\Roslyn\csc.exe" } |
+            Select-Object -First 1
+          if ($roslyn) { $csc = $roslyn.FullName }
+          if (-not $csc -or -not (Test-Path $csc)) {
+            $csc = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+          }
+          if (-not (Test-Path $csc)) {
+            Write-Host "::error::csc.exe not found"
+            throw "csc.exe not found"
+          }
+          Write-Host "Using compiler: $csc"
+
+          $refCore = Join-Path $root "desk\lib\Microsoft.Web.WebView2.Core.dll"
+          $refWin = Join-Path $root "desk\lib\Microsoft.Web.WebView2.WinForms.dll"
+          $icoFile = Join-Path $root "desk\app.ico"
+          $exeOut = Join-Path $outDir "AIpro516.exe"
+          $srcFile = Join-Path $root "desk\Program.cs"
+
+          $cscArgs = @(
+            "/nologo",
+            "/target:winexe",
+            "/platform:x64",
+            "/optimize+",
+            "/out:$exeOut",
+            "/win32icon:$icoFile",
+            "/reference:System.dll",
+            "/reference:System.Core.dll",
+            "/reference:System.Drawing.dll",
+            "/reference:System.Windows.Forms.dll",
+            "/reference:$refCore",
+            "/reference:$refWin",
+            "$srcFile"
+          )
+          $cscOut = & $csc @cscArgs 2>&1
+          if ($LASTEXITCODE -ne 0) {
+            foreach ($line in $cscOut) {
+              Write-Host "::error::$line"
+            }
+            throw "C# compile failed (exit $LASTEXITCODE)"
+          }
+          if ($cscOut) { $cscOut | ForEach-Object { Write-Host $_ } }
 
           Copy-Item desk/lib/*.dll desk/app_out/ -Force
           Copy-Item desk/AIpro516.exe.config desk/app_out/ -Force
