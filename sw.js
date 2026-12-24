@@ -1,4 +1,4 @@
-const CACHE_NAME = 'aipro516-hub-v3';
+const CACHE_NAME = 'aipro516-hub-v4';
 const PRECACHE_URLS = [
   './',
   './index.html',

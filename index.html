@@ -381,7 +381,11 @@ a,button{-webkit-tap-highlight-color:transparent}
   var ua = navigator.userAgent || '';
   var inFrame = false;
   try { inFrame = window.self !== window.top; } catch (e) { inFrame = true; }
-  var standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+  var standalone = (window.matchMedia && (
+    window.matchMedia('(display-mode: standalone)').matches ||
+    window.matchMedia('(display-mode: minimal-ui)').matches ||
+    window.matchMedia('(display-mode: window-controls-overlay)').matches
+  )) || window.navigator.standalone === true;
   var isApp = location.search.indexOf('app=1') >= 0 || location.protocol === 'file:';
 
   // ===== AUTOMATIC SYSTEM LIGHT / DARK MODE SYNC =====
@@ -427,7 +431,7 @@ a,button{-webkit-tap-highlight-color:transparent}
     var href = el.href;
     var tgt = el.getAttribute('target');
     setTimeout(function () {
-      if (tgt === '_blank') {
+      if (tgt === '_blank' && !isApp && !standalone) {
         var tmp = document.createElement('a');
         tmp.href = href;
         tmp.target = '_blank';
@@ -527,7 +531,7 @@ a,button{-webkit-tap-highlight-color:transparent}
     } else if (/android/i.test(ua)) {
       h = '<b>Android (Chrome):</b><ol><li>Upar teen dot <b>&#8942;</b> dabao</li><li><b>Install app</b> ya <b>Add to Home screen</b> chuno</li><li><b>Install</b> dabao, home screen par icon aa jaayega</li></ol>';
     } else if (/windows/i.test(ua)) {
-      h = '<b>Windows (Chrome ya Edge):</b><ol><li><b>Chrome:</b> address bar ke daayein <b>Install</b> icon dabao, ya <b>&#8942;</b> &rarr; <b>Cast, save and share</b> &rarr; <b>Install page as app</b></li><li><b>Edge:</b> <b>&middot;&middot;&middot;</b> &rarr; <b>Apps</b> &rarr; <b>Install this site as an app</b></li><li><b>Install</b> dabao. Desktop aur Start menu me shortcut ban jaayega, .exe ki zarurat nahi</li></ol>';
+      h = '<b>Windows (Chrome ya Edge):</b><ol><li><b>Mobile jaisa 3-tab app chahiye?</b> Upar <b>Windows (.exe download)</b> install karo — usme upar Home aur dono website tab ek hi window me milte hain.</li><li><b>Chrome / Edge Browser App (bina .exe):</b> Address bar ke daayein <b>Install</b> icon dabao (ya <b>&#8942;</b> / <b>&middot;&middot;&middot;</b> &rarr; <b>Install app</b>). Isme bhi website usi app window me khulegi, alag tab me nahi.</li></ol>';
     } else {
       h = '<b>Mac:</b><ol><li><b>Chrome / Edge:</b> address bar me <b>Install</b> icon dabao</li><li><b>Safari:</b> <b>File</b> &rarr; <b>Add to Dock</b></li></ol>';
     }
@@ -569,6 +573,7 @@ a,button{-webkit-tap-highlight-color:transparent}
   // already app ki tarah khula hai to install wala hissa chhupa do
   if (standalone && !isApp) { var ins = document.getElementById('inst'); if (ins) ins.style.display = 'none'; }
   window.__aiproStandalone = standalone;
+  window.__aiproIsApp = isApp;
 })();
 </script>
 <script>
@@ -589,10 +594,16 @@ a,button{-webkit-tap-highlight-color:transparent}
   var origUrls = [];
   for (var k = 0; k < ls.length; k++) origUrls.push(ls[k].href);
   function setBrowserLinks() {
+    var sameTab = !!(window.__aiproIsApp || window.__aiproStandalone);
     for (var j = 0; j < ls.length; j++) {
       ls[j].href = origUrls[j];
-      ls[j].target = '_blank';
-      ls[j].rel = 'noopener noreferrer';
+      if (sameTab) {
+        ls[j].removeAttribute('target');
+        ls[j].removeAttribute('rel');
+      } else {
+        ls[j].target = '_blank';
+        ls[j].rel = 'noopener noreferrer';
+      }
     }
   }
   if (!inFrame && location.search.indexOf('app=1') < 0 && /android/i.test(ua) && !window.__aiproStandalone && !browserMode && location.hash !== '#need-app') {
