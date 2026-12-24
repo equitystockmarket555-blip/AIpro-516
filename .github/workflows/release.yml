@@ -1757,9 +1757,21 @@ jobs:
                       return true;
                   }
 
+                  static readonly string[] SITE_IDS = new string[] {
+                      "AKfycbyLDl33-CkAx7nrV0K9zxLAIJw-_a0akxC7u3A5wNZ6yTvjNuBG71jngwklqrPCY8w1",
+                      "AKfycbwq9ELX78KthTfHm7HBSQnqBV_W8OWV57mYBetJrxThMxd8wHq4zBi2zk3oE49IBJF4hQ"
+                  };
+
                   static int SiteIndex(string url)
                   {
                       if (string.IsNullOrEmpty(url)) return -1;
+                      if (url.StartsWith("https://script.google.com/macros/", StringComparison.OrdinalIgnoreCase))
+                      {
+                          for (int i = 0; i < SITE_IDS.Length; i++)
+                          {
+                              if (url.IndexOf(SITE_IDS[i], StringComparison.OrdinalIgnoreCase) >= 0) return i;
+                          }
+                      }
                       for (int i = 0; i < SITE_URLS.Length; i++)
                       {
                           string b = SITE_URLS[i].Split(new string[] { "/exec" }, StringSplitOptions.None)[0];
@@ -1777,7 +1789,7 @@ jobs:
                       return wv;
                   }
 
-                  void WireCommon(WebView2 wv, bool isHome)
+                  void WireCommon(WebView2 wv, int viewIdx)
                   {
                       CoreWebView2 c = wv.CoreWebView2;
                       c.Settings.AreDevToolsEnabled = false;
@@ -1807,14 +1819,11 @@ jobs:
 
                       c.NavigationStarting += delegate(object s, CoreWebView2NavigationStartingEventArgs e)
                       {
-                          if (isHome)
+                          int idx = SiteIndex(e.Uri);
+                          if (idx >= 0 && idx != viewIdx)
                           {
-                              int idx = SiteIndex(e.Uri);
-                              if (idx >= 0)
-                              {
-                                  e.Cancel = true;
-                                  BeginInvoke(new Action(delegate { SelectTab(idx); }));
-                              }
+                              e.Cancel = true;
+                              BeginInvoke(new Action(delegate { SelectTab(idx); }));
                           }
                       };
 
@@ -1846,14 +1855,16 @@ jobs:
                           homeView.Visible = true;
                           homeView.BringToFront();
                           await homeView.EnsureCoreWebView2Async(sharedEnv);
-                          WireCommon(homeView, true);
+                          WireCommon(homeView, -1);
                           homeView.CoreWebView2.NavigationCompleted += delegate(object s, CoreWebView2NavigationCompletedEventArgs e)
                           {
                               if (e.IsSuccess) return;
                               if (e.WebErrorStatus == CoreWebView2WebErrorStatus.OperationCanceled ||
                                   e.WebErrorStatus == CoreWebView2WebErrorStatus.ConnectionAborted) return;
                               string curUrl = homeView.CoreWebView2.Source ?? "";
-                              if (curUrl.StartsWith(HUB_URL, StringComparison.OrdinalIgnoreCase) || string.IsNullOrEmpty(curUrl))
+                              if (curUrl.StartsWith(HUB_URL, StringComparison.OrdinalIgnoreCase) ||
+                                  string.IsNullOrEmpty(curUrl) ||
+                                  curUrl.Equals("about:blank", StringComparison.OrdinalIgnoreCase))
                               {
                                   string localHtml = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "index.html");
                                   if (File.Exists(localHtml))
@@ -1952,12 +1963,20 @@ jobs:
                       if (siteViews[idx] == null)
                       {
                           WebView2 wv = CreateViewControl();
-                          wv.Visible = showNow;
+                          // Keep Visible=true until CoreWebView2 initializes so WinForms creates the child HWND immediately.
+                          wv.Visible = true;
+                          if (!showNow && cur != idx)
+                          {
+                              wv.SendToBack();
+                              WebView2 av = ActiveView();
+                              if (av != null) av.BringToFront();
+                              if (overlayPanel != null && overlayPanel.Visible) overlayPanel.BringToFront();
+                          }
                           siteViews[idx] = wv;
                           BeginSiteLoadState(idx);
-                          if (showNow) ShowOnly(wv);
+                          if (showNow || cur == idx) ShowOnly(wv);
                           await wv.EnsureCoreWebView2Async(sharedEnv);
-                          WireCommon(wv, false);
+                          WireCommon(wv, idx);
                           wv.CoreWebView2.NavigationCompleted += delegate(object s, CoreWebView2NavigationCompletedEventArgs e)
                           {
                               if (!e.IsSuccess)
@@ -1988,6 +2007,7 @@ jobs:
                               hideT.Start();
                           };
                           wv.CoreWebView2.Navigate(SITE_URLS[idx]);
+                          if (cur != idx) wv.Visible = false;
                       }
                       else if (showNow)
                       {
